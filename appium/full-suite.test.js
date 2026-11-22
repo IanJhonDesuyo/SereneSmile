@@ -118,6 +118,7 @@ async function patients(driver) {
 async function dentists(driver) {
   console.log('TC-09 Create dentist');
   await open(driver, 'dentists.php', 'Dentist Management');
+  await driver.$('[data-modal-open="dentist-modal"]').click();
   let form = await shown(driver, 'section.card form.form-grid');
   await form.$('input[name="first_name"]').setValue(testData.dentist.first);
   await form.$('input[name="last_name"]').setValue(testData.dentist.last);
