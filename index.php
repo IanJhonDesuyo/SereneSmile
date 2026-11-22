@@ -1,5 +1,10 @@
 <?php
-require __DIR__.'/includes/bootstrap.php'; require_admin(); require __DIR__.'/includes/layout.php';
+require __DIR__.'/includes/bootstrap.php';
+if (empty($_SESSION['admin_id'])) {
+    require __DIR__.'/landing.php';
+    exit;
+}
+require_admin(); require __DIR__.'/includes/layout.php';
 $counts=['patients'=>(int)$pdo->query('SELECT COUNT(*) FROM patients')->fetchColumn(),'appointments'=>(int)$pdo->query('SELECT COUNT(*) FROM appointments')->fetchColumn()];
 foreach(['Pending','Approved','Completed','Cancelled'] as $s){$q=$pdo->prepare('SELECT COUNT(*) FROM appointments WHERE status=?');$q->execute([$s]);$counts[strtolower($s)]=(int)$q->fetchColumn();}
 $recent=$pdo->query("SELECT a.*,CONCAT(p.first_name,' ',p.last_name) patient,CONCAT(d.first_name,' ',d.last_name) dentist FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN dentists d ON d.id=a.dentist_id ORDER BY a.created_at DESC LIMIT 7")->fetchAll();

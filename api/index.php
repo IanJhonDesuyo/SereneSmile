@@ -7,6 +7,7 @@ $route = trim($path, '/');
 $pages = [
     '' => 'index.php',
     'index.php' => 'index.php',
+    'landing.php' => 'landing.php',
     'appointments.php' => 'appointments.php',
     'dentists.php' => 'dentists.php',
     'login.php' => 'login.php',
