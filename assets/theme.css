@@ -270,6 +270,118 @@ tbody tr:hover { background: #f6fbfa; }
 .auth-alternative .btn { width: 100%; }
 .register-card { padding: 22px 0; }
 
+/* Match the public Serene Smile palette and type within the admin workspace. */
+.admin-page {
+  --primary: #183f3b;
+  --primary-dark: #112f2c;
+  --primary-soft: #e5eee6;
+  --background: #f7f8f5;
+  --surface: #fff;
+  --surface-subtle: #f1f5ef;
+  --border: #dce5dc;
+  --border-strong: #b3c5b9;
+  --text: #243632;
+  --text-muted: #536b62;
+  --clay: #bd806d;
+  --display: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", Arial, sans-serif;
+  --shadow-1: 0 2px 10px rgba(24, 63, 59, .04);
+  --shadow-2: 0 12px 30px rgba(24, 63, 59, .09);
+  --shadow-3: 0 22px 55px rgba(24, 63, 59, .15);
+  background: var(--background);
+  font-family: var(--sans);
+}
+
+.admin-page .sidebar {
+  overflow-y: auto;
+  background: var(--primary-soft);
+  border-right: 1px solid var(--border);
+  box-shadow: none;
+}
+.admin-page .brand { color: var(--primary); font-size: 22px; letter-spacing: -.055em; }
+.admin-page .brand strong { color: #895645; }
+.admin-page .brand small { color: var(--text-muted); font-size: 10px; letter-spacing: .13em; }
+.admin-page .brand-mark {
+  flex: 0 0 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--background);
+  box-shadow: none;
+}
+.admin-page .brand-mark img { display: block; }
+.admin-page .sidebar nav a { color: var(--primary); }
+.admin-page .sidebar nav a:hover { border-color: var(--border-strong); background: #f0f5ee; }
+.admin-page .sidebar nav a.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+}
+.admin-page .sidebar-user { border-color: var(--border-strong); }
+.admin-page .user-chip strong { color: var(--text); }
+.admin-page .user-chip small { color: var(--text-muted); }
+.admin-page .user-avatar { background: #d5e4d8; color: var(--primary); }
+.admin-page .logout-link { color: var(--primary) !important; }
+.admin-page .logout-link:hover { text-decoration: underline; }
+
+.admin-page .topbar {
+  background: rgba(247, 248, 245, .94);
+  border-color: var(--border);
+}
+.admin-page .page-heading h1 {
+  color: var(--primary);
+  font: 600 clamp(25px, 2.7vw, 36px)/1.14 var(--display);
+  letter-spacing: -.035em;
+}
+.admin-page .page-heading .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+}
+.admin-page .page-heading .eyebrow::before {
+  content: "";
+  width: 12px;
+  height: 2px;
+  background: var(--clay);
+}
+.admin-page .avatar { flex: 0 0 44px; border-color: var(--border-strong); box-shadow: none; }
+.admin-page .card h2 {
+  color: var(--primary);
+  font: 600 clamp(18px, 1.6vw, 22px)/1.3 var(--display);
+}
+.admin-page .stat, .admin-page .card { background: var(--surface); }
+.admin-page .stat { gap: 8px; }
+.admin-page .stat::before { inset: 0 0 auto; width: auto; height: 2px; }
+.admin-page .stat strong {
+  order: 1;
+  color: var(--primary);
+  font: 600 clamp(30px, 3vw, 42px)/1.08 var(--display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.admin-page .stat span { margin-top: 0; }
+.admin-page .stats + .panels > .card { min-width: 0; }
+.admin-page .stats + .panels .toolbar h2 { margin: 0; }
+.admin-page .btn.secondary, .admin-page .menu, .admin-page .modal-close {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.admin-page .btn.secondary:hover, .admin-page .menu:hover, .admin-page .modal-close:hover { background: #d5e4d8; }
+.admin-page label, .admin-page td { color: var(--text); }
+.admin-page th { color: var(--text-muted); }
+.admin-page td { border-bottom-color: var(--border); }
+.admin-page tbody tr:hover { background: var(--surface-subtle); }
+.admin-page :is(input, select, textarea):focus { box-shadow: 0 0 0 4px rgba(24, 63, 59, .12); }
+.admin-page :focus-visible { outline-color: #58746c; }
+.admin-page .donut {
+  background: conic-gradient(#a97426 0 var(--pending), var(--primary) var(--pending) var(--approved), #58746c var(--approved) var(--completed), var(--clay) var(--completed) 100%);
+}
+.admin-page .legend span:nth-child(1)::before { background: #a97426; }
+.admin-page .legend span:nth-child(2)::before { background: var(--primary); }
+.admin-page .legend span:nth-child(3)::before { background: #58746c; }
+.admin-page .legend span:nth-child(4)::before { background: var(--clay); }
+
 @keyframes content-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes row-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @keyframes toast-enter { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
