@@ -18,7 +18,13 @@
     menu.setAttribute('aria-expanded', String(open));
   });
   document.querySelectorAll('[data-nav-close]').forEach((el) => el.addEventListener('click', closeNavigation));
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeNavigation(); });
+  const logoutDialog = document.getElementById('logout-dialog');
+  document.querySelector('[aria-controls="logout-dialog"]')?.addEventListener('click', () => {
+    logoutDialog?.showModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !logoutDialog?.open) closeNavigation();
+  });
 
   document.querySelectorAll('[data-modal]').forEach((modal) => {
     if (modal.parentElement !== document.body) document.body.appendChild(modal);
@@ -46,7 +52,7 @@
   }));
   document.querySelectorAll('[data-modal-close]').forEach((control) => control.addEventListener('click', () => closeModal(control.closest('[data-modal]'))));
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeModal(document.querySelector('[data-modal].is-open'));
+    if (event.key === 'Escape' && !logoutDialog?.open) closeModal(document.querySelector('[data-modal].is-open'));
   });
   const initialModal = document.querySelector('[data-modal].is-open');
   if (initialModal) {

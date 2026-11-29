@@ -24,11 +24,27 @@ function page_header(string $title, string $active = ''): void {
         [$label,$icon]=$item;
         echo '<a class="'.($active===$key?'active':'').'" '.($active===$key?'aria-current="page"':'').' href="'.e(url($key==='dashboard'?'index.php':$key.'.php')).'"><i data-lucide="'.e($icon).'" aria-hidden="true"></i><span>'.e($label).'</span></a>';
     }
-    echo '</nav><div class="sidebar-user"><span class="user-chip"><span class="user-avatar" aria-hidden="true">'.e(strtoupper(substr($adminName,0,1))).'</span><span><strong>'.$adminName.'</strong><small>Administrator</small></span></span><a class="logout-link" href="'.e(url('logout.php')).'" aria-label="Log out"><i data-lucide="log-out" aria-hidden="true"></i><span>Log out</span></a></div></aside>';
+    echo '</nav><div class="sidebar-user"><span class="user-chip"><span class="user-avatar" aria-hidden="true">'.e(strtoupper(substr($adminName,0,1))).'</span><span><strong>'.$adminName.'</strong><small>Administrator</small></span></span>';
+    echo '<button class="logout-link" type="button" aria-haspopup="dialog" aria-controls="logout-dialog"><i data-lucide="log-out" aria-hidden="true"></i><span>Log out</span></button></div></aside>';
     echo '<main class="main" id="main-content"><header class="topbar"><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button><div class="page-heading"><p class="eyebrow">Clinic administration</p><h1>'.e($title).'</h1></div><div class="avatar" title="'.$adminName.'" aria-label="Signed in as '.$adminName.'">'.e(strtoupper(substr($adminName,0,1))).'</div></header><div class="content">';
     foreach (flashes() as $f) echo '<div class="alert '.e($f['type']).'" role="status"><span class="alert-icon" aria-hidden="true"></span><span>'.e($f['message']).'</span><button class="alert-close" type="button" aria-label="Dismiss notification"><i data-lucide="x" aria-hidden="true"></i></button></div>';
 }
-function page_footer(): void { echo '</div><footer class="app-footer"><span>Serene Smile Dental Studio</span></footer></main><script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="'.e(url('assets/app.js')).'"></script></body></html>'; }
+function page_footer(): void {
+    echo '</div><footer class="app-footer"><span>Serene Smile Dental Studio</span></footer></main>';
+    ?>
+    <dialog id="logout-dialog" class="logout-dialog" aria-labelledby="logout-title" aria-describedby="logout-description">
+        <h2 id="logout-title">Log out of Serene Smile?</h2>
+        <p id="logout-description">You’ll need to sign in again to access the admin dashboard.</p>
+        <form method="dialog" class="modal-actions">
+            <button class="btn secondary" type="submit" autofocus>Cancel</button>
+            <a class="btn danger" href="<?=e(url('logout.php'))?>">Log out</a>
+        </form>
+    </dialog>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="<?=e(url('assets/app.js'))?>"></script>
+    </body></html>
+    <?php
+}
 function status_badge(string $status): string {
     $icons=['Pending'=>'clock-3','Approved'=>'circle-check','Confirmed'=>'circle-check','Completed'=>'badge-check','Rejected'=>'circle-x','Cancelled'=>'circle-x','Rescheduled'=>'calendar-sync'];
     $icon=$icons[$status]??'circle';
