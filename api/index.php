@@ -13,6 +13,7 @@ $pages = [
     'login.php' => 'login.php',
     'logout.php' => 'logout.php',
     'patients.php' => 'patients.php',
+    'register.php' => 'register.php',
     'schedules.php' => 'schedules.php',
     'services.php' => 'services.php',
     'settings.php' => 'settings.php',

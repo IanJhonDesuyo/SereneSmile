@@ -34,7 +34,7 @@ if (!function_exists('url')) require __DIR__ . '/includes/bootstrap.php';
         <div class="photo-caption"><span class="caption-mark"><img src="<?=e(url('assets/serene-mark.svg'))?>" alt="" aria-hidden="true"></span><span><strong>Here for your smile.</strong><small>And everything behind it.</small></span></div>
         <span class="visual-index">A GOOD PLACE TO BEGIN</span>
       </div>
-      
+
     </section>
 
     <section class="care-section" id="care">
@@ -49,6 +49,6 @@ if (!function_exists('url')) require __DIR__ . '/includes/bootstrap.php';
     <section class="visit-section" id="visit"><div><p class="section-label">Your next step</p><h2>Ready when<br><em>you are.</em></h2></div><div class="visit-action"><p>Have a question or ready to plan a visit? We’ll help you find a time that works.</p><a class="button-primary" href="<?=e(url('login.php'))?>">Book an appointment <span aria-hidden="true">↗</span></a><small>Serene Smile Dental Studio · Nasugbu, Batangas</small></div><span class="visit-orbit" aria-hidden="true"><img src="<?=e(url('assets/serene-mark.svg'))?>" alt="" aria-hidden="true"></span></section>
   </main>
   <footer class="site-footer"><a class="site-brand footer-brand" href="#top"><span class="site-brand-mark"><img src="<?=e(url('assets/serene-mark.svg'))?>" alt="" aria-hidden="true"></span><span>serene<span class="brand-light">smile</span><small>Dental Studio</small></span></a><p>Care begins with calm.</p><a href="<?=e(url('login.php'))?>">Clinic team sign in</a><span>© <?=date('Y')?> Serene Smile</span></footer>
-  <script src="<?=e(url('assets/app.js?v=5'))?>"></script>
+  <script src="<?=e(url('assets/public.js'))?>"></script>
 </body>
 </html>

@@ -18,4 +18,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Serene Smile</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="<?=e(url('assets/app.css?v=29'))?>"></head>
-<body class="auth-page<?= $error ? ' auth-invalid' : '' ?>"><main class="auth-shell"><section class="auth-welcome"><a class="auth-brand" href="<?=e(url('index.php'))?>"><img src="<?=e(url('assets/serene-mark.svg'))?>" alt=""><span>serene<strong>smile</strong><small>Dental Studio</small></span></a><div class="auth-message"><h1>Care begins<br>with calm.</h1><span>A thoughtful space for the people who care for every smile.</span></div><div class="auth-bottom">Nasugbu, Batangas </div></section><section class="auth-panel"><a class="auth-back" href="<?=e(url('index.php'))?>">← Back to home</a><div class="auth-form"><p class="auth-label">Clinic team</p><h2>Welcome back.</h2><p class="auth-intro">Sign in to your administrator account.</p><?php if($error):?><div class="alert error"><?=e($error)?></div><?php elseif(isset($_GET['expired'])):?><div class="alert error">Your session expired. Please sign in again.</div><?php elseif(isset($_GET['created'])):?><div class="alert">Account created. You can now sign in.</div><?php endif?><form method="post" autocomplete="on"><?=csrf_field()?><label for="identity">Username or email</label><input id="identity" name="identity" maxlength="190" required autocomplete="username" value="<?=e($_POST['identity']??'')?>"><label for="password">Password</label><div class="password-wrap"><input id="password" type="password" name="password" required autocomplete="current-password"><button type="button" data-password-toggle="password">Show</button></div><button class="auth-submit" type="submit">Sign in <span aria-hidden="true">↗</span></button></form><p class="auth-register">New administrator? <a href="<?=e(url('register.php'))?>">Create an account</a></p></div></section></main><script src="<?=e(url('assets/app.js?v=4'))?>"></script></body></html>
+<body class="auth-page<?= $error ? ' auth-invalid' : '' ?>">
+<main class="auth-shell">
+<section class="auth-welcome">
+<a class="auth-brand" href="<?=e(url('index.php'))?>">
+<img src="<?=e(url('assets/serene-mark.svg'))?>" alt="">
+<span>serene<strong>smile</strong>
+<small>Dental Studio</small>
+</span>
+</a>
+<div class="auth-message">
+<h1>Care begins<br>with calm.</h1>
+<span>A thoughtful space for the people who care for every smile.</span>
+</div>
+<div class="auth-bottom">Nasugbu, Batangas </div>
+</section>
+<section class="auth-panel">
+<a class="auth-back" href="<?=e(url('index.php'))?>">← Back to home</a>
+<div class="auth-form">
+<p class="auth-label">Clinic team</p>
+<h2>Welcome back</h2>
+<p class="auth-intro">Sign in to your administrator account.</p>
+<?php if($error):?>
+<div class="alert error">
+<?=e($error)?>
+</div>
+<?php elseif(isset($_GET['expired'])):?>
+<div class="alert error">Your session expired. Please sign in again.</div>
+<?php endif?>
+<form method="post" autocomplete="on">
+<?=csrf_field()?>
+<label for="identity">Username or email</label>
+<input id="identity" name="identity" maxlength="190" required autocomplete="username" value="<?=e($_POST['identity']??'')?>">
+<label for="password">Password</label>
+<div class="password-wrap">
+<input id="password" type="password" name="password" required autocomplete="current-password">
+<button type="button" data-password-toggle="password">Show</button>
+</div>
+<button class="auth-submit" type="submit">Sign in <span aria-hidden="true">↗</span>
+</button>
+</form>
+</div>
+</section>
+</main>
+<script src="<?=e(url('assets/public.js'))?>">
+</script>
+</body>
+</html>
