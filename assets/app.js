@@ -128,24 +128,6 @@
     });
   }
 
-  const actionIcons = new Map([
-    ['approve', 'circle-check'], ['complete', 'badge-check'], ['cancel', 'circle-x'], ['reject', 'circle-x'],
-    ['edit', 'pencil'], ['remove', 'trash-2'], ['delete', 'trash-2'], ['search', 'search'], ['filter', 'list-filter'],
-    ['profile', 'user-round'], ['save', 'save'], ['add', 'plus'], ['create', 'plus'], ['view', 'eye'],
-    ['activate', 'circle-check'], ['deactivate', 'circle-off'], ['enable', 'circle-check'], ['disable', 'circle-off'],
-    ['manage schedules', 'clock-3'], ['close', 'x'], ['view all', 'arrow-right']
-  ]);
-  document.querySelectorAll('.btn, button').forEach((control) => {
-    if (control.matches('.menu, .alert-close, [data-password-toggle]') || control.querySelector('svg, [data-lucide]')) return;
-    const label = control.textContent.trim().toLowerCase();
-    const match = [...actionIcons].find(([key]) => label === key || label.startsWith(`${key} `));
-    if (!match) return;
-    const icon = document.createElement('i');
-    icon.dataset.lucide = match[1];
-    icon.setAttribute('aria-hidden', 'true');
-    control.prepend(icon);
-  });
-
   const renderIcons = () => window.lucide?.createIcons({ attrs: { 'stroke-width': 1.9 } });
   if (window.lucide) {
     renderIcons();

@@ -16,7 +16,7 @@ function page_header(string $title, string $active = ''): void {
     echo '<title>'.e($title).' · Serene Smile</title>';
     echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
     echo '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@500;600&amp;display=swap" rel="stylesheet">';
-    echo '<link rel="stylesheet" href="'.e(url('assets/app.css')).'"><link rel="stylesheet" href="'.e(url('assets/theme.css')).'"></head><body class="admin-page">';
+    echo '<link rel="stylesheet" href="'.e(url('assets/app.css')).'"><link rel="stylesheet" href="'.e(url('assets/theme.css?v='.filemtime(dirname(__DIR__).'/assets/theme.css'))).'"></head><body class="admin-page">';
     echo '<a class="skip-link" href="#main-content">Skip to content</a><div class="nav-backdrop" data-nav-close></div>';
     echo '<aside class="sidebar" aria-label="Primary navigation"><a class="brand" href="'.e(url('index.php')).'" aria-label="Serene Smile Admin Dashboard">';
     echo '<span class="brand-mark"><img src="'.e(url('assets/serene-mark.svg')).'" alt="" width="44" height="44"></span><span>serene<strong>smile</strong><small>Dental Studio</small></span></a><nav>';
@@ -26,7 +26,13 @@ function page_header(string $title, string $active = ''): void {
     }
     echo '</nav><div class="sidebar-user"><span class="user-chip"><span class="user-avatar" aria-hidden="true">'.e(strtoupper(substr($adminName,0,1))).'</span><span><strong>'.$adminName.'</strong><small>Administrator</small></span></span>';
     echo '<button class="logout-link" type="button" aria-haspopup="dialog" aria-controls="logout-dialog"><i data-lucide="log-out" aria-hidden="true"></i><span>Log out</span></button></div></aside>';
-    echo '<main class="main" id="main-content"><header class="topbar"><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button><div class="page-heading"><p class="eyebrow">Clinic administration</p><h1>'.e($title).'</h1></div><div class="avatar" title="'.$adminName.'" aria-label="Signed in as '.$adminName.'">'.e(strtoupper(substr($adminName,0,1))).'</div></header><div class="content">';
+    echo '<main class="main" id="main-content">';
+    if (in_array($active, ['dashboard', 'appointments', 'patients', 'dentists', 'services', 'schedules'], true) || $title === 'Settings') {
+        echo '<div class="dashboard-mobile-nav"><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button></div>';
+    } else {
+        echo '<header class="topbar"><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button><div class="page-heading"><p class="eyebrow">Clinic administration</p><h1>'.e($title).'</h1></div><div class="avatar" title="'.$adminName.'" aria-label="Signed in as '.$adminName.'">'.e(strtoupper(substr($adminName,0,1))).'</div></header>';
+    }
+    echo '<div class="content">';
     foreach (flashes() as $f) echo '<div class="alert '.e($f['type']).'" role="status"><span class="alert-icon" aria-hidden="true"></span><span>'.e($f['message']).'</span><button class="alert-close" type="button" aria-label="Dismiss notification"><i data-lucide="x" aria-hidden="true"></i></button></div>';
 }
 function page_footer(): void {
@@ -41,7 +47,7 @@ function page_footer(): void {
         </form>
     </dialog>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-    <script src="<?=e(url('assets/app.js'))?>"></script>
+    <script src="<?=e(url('assets/app.js?v='.filemtime(dirname(__DIR__).'/assets/app.js')))?>"></script>
     </body></html>
     <?php
 }
