@@ -65,17 +65,19 @@ async function run() {
     console.log('TEST 3: Administrator can sign in');
     await driver.$('input[name="identity"]').setValue(testUsername);
     await driver.$('input[name="password"]').setValue(testPassword);
-    await submitLogin(driver, '.topbar h1');
-    const dashboardHeading = await textOf(driver, '.topbar h1');
-    check(dashboardHeading === 'Dashboard', `Expected Dashboard, received: ${dashboardHeading}`);
+    await submitLogin(driver, '#main-content h1');
+    await textOf(driver, '#main-content h1');
+    const dashboardTitle = await driver.getTitle();
+    check(dashboardTitle === 'Dashboard · Serene Smile', `Expected Dashboard, received: ${dashboardTitle}`);
     console.log('PASS: Administrator signed in');
 
     console.log('TEST 4: Mobile navigation opens the Patients page');
     const menu = await driver.$('button.menu');
     if (await menu.isDisplayed()) await menu.click();
-    await driver.$('a[href$="patients.php"]').click();
-    const patientsHeading = await textOf(driver, '.topbar h1');
-    check(patientsHeading === 'Patient Management', `Expected Patient Management, received: ${patientsHeading}`);
+    await driver.$('.sidebar nav a[href$="patients.php"]').click();
+    await textOf(driver, '#main-content h1');
+    const patientsTitle = await driver.getTitle();
+    check(patientsTitle === 'Patient Management · Serene Smile', `Expected Patient Management, received: ${patientsTitle}`);
     console.log('PASS: Patients navigation works');
   } catch (error) {
     fs.mkdirSync(artifactsDir, { recursive: true });

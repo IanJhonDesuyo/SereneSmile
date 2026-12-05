@@ -21,9 +21,13 @@ async function shown(driver, selector) {
   return element;
 }
 async function text(driver, selector) { return (await shown(driver, selector)).getText(); }
-async function open(driver, file, heading) {
+async function assertPage(driver, title) {
+  await shown(driver, '#main-content h1');
+  assert((await driver.getTitle()) === `${title} · Serene Smile`, `${title} did not load`);
+}
+async function open(driver, file, title) {
   await driver.url(`${baseUrl}/${file}`);
-  assert((await text(driver, '.topbar h1')) === heading, `${heading} did not load`);
+  await assertPage(driver, title);
 }
 async function row(driver, ...values) {
   const conditions = values.map((value) => `contains(normalize-space(.), "${value}")`).join(' and ');
@@ -70,15 +74,15 @@ async function authenticate(driver) {
   console.log('TC-03 Valid administrator login');
   await driver.$('input[name="identity"]').setValue(username);
   await driver.$('input[name="password"]').setValue(password);
-  await submitLogin(driver, '.topbar h1');
-  assert((await text(driver, '.topbar h1')) === 'Dashboard', 'Dashboard did not load');
+  await submitLogin(driver, '#main-content h1');
+  await assertPage(driver, 'Dashboard');
   await pass('TC-03', 'Administrator signed in');
 
   console.log('TC-04 Mobile navigation');
   const menu = await driver.$('button.menu');
   if (await menu.isDisplayed()) await menu.click();
-  await driver.$('a[href$="patients.php"]').click();
-  assert((await text(driver, '.topbar h1')) === 'Patient Management', 'Patients page did not load');
+  await driver.$('.sidebar nav a[href$="patients.php"]').click();
+  await assertPage(driver, 'Patient Management');
   await pass('TC-04', 'Patient navigation works');
   return true;
 }
@@ -86,7 +90,7 @@ async function authenticate(driver) {
 async function patients(driver) {
   console.log('TC-05 Create patient');
   await open(driver, 'patients.php', 'Patient Management');
-  let form = await shown(driver, 'section.card form.form-grid');
+  let form = await shown(driver, 'form.form-grid');
   await form.$('input[name="first_name"]').setValue(testData.patient.first);
   await form.$('input[name="last_name"]').setValue(testData.patient.last);
   await form.$('input[name="email"]').setValue(testData.patient.email);
@@ -105,7 +109,7 @@ async function patients(driver) {
   console.log('TC-07 Update patient');
   let record = await row(driver, testData.patient.last);
   await record.$('a=Edit').click();
-  form = await shown(driver, 'section.card form.form-grid');
+  form = await shown(driver, 'form.form-grid');
   const updatedPhone = `08${runId.slice(-9)}`;
   await form.$('input[name="phone"]').setValue(updatedPhone);
   await form.$('input[name="address"]').setValue('Updated by Appium');
@@ -119,7 +123,7 @@ async function dentists(driver) {
   console.log('TC-09 Create dentist');
   await open(driver, 'dentists.php', 'Dentist Management');
   await driver.$('[data-modal-open="dentist-modal"]').click();
-  let form = await shown(driver, 'section.card form.form-grid');
+  let form = await shown(driver, 'form.form-grid');
   await form.$('input[name="first_name"]').setValue(testData.dentist.first);
   await form.$('input[name="last_name"]').setValue(testData.dentist.last);
   await form.$('input[name="email"]').setValue(testData.dentist.email);
@@ -132,7 +136,7 @@ async function dentists(driver) {
   console.log('TC-10 Read/update dentist');
   let record = await row(driver, testData.dentist.last, testData.dentist.license);
   await record.$('a=Edit').click();
-  form = await shown(driver, 'section.card form.form-grid');
+  form = await shown(driver, 'form.form-grid');
   await form.$('input[name="specialization"]').setValue('Updated Automation Dentistry');
   await submit(driver, form);
   record = await row(driver, testData.dentist.last, 'Updated Automation Dentistry');
@@ -147,7 +151,7 @@ async function dentists(driver) {
 async function services(driver) {
   console.log('TC-12 Create service');
   await open(driver, 'services.php', 'Dental Services');
-  let form = await shown(driver, 'section.card form.form-grid');
+  let form = await shown(driver, 'form.form-grid');
   await form.$('input[name="name"]').setValue(testData.service.name);
   await form.$('input[name="price"]').setValue('750');
   await form.$('input[name="duration_minutes"]').setValue('45');
@@ -159,7 +163,7 @@ async function services(driver) {
   console.log('TC-13 Read/update service');
   let record = await row(driver, testData.service.name, '750.00', '45 min');
   await record.$('a=Edit').click();
-  form = await shown(driver, 'section.card form.form-grid');
+  form = await shown(driver, 'form.form-grid');
   await form.$('input[name="name"]').setValue(testData.service.updated);
   await form.$('input[name="price"]').setValue('850');
   await submit(driver, form);
@@ -177,7 +181,7 @@ async function services(driver) {
 async function appointments(driver) {
   console.log('TC-15 Create appointment');
   await open(driver, 'appointments.php', 'Appointment Management');
-  const form = await shown(driver, 'section.card form.form-grid');
+  const form = await shown(driver, 'form.form-grid');
   const patient = await form.$('select[name="patient_id"]');
   const dentist = await form.$('select[name="dentist_id"]');
   const service = await form.$('select[name="service_id"]');

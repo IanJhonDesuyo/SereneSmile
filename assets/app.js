@@ -1,5 +1,5 @@
 (() => {
-  if (!document.querySelector('link[href$="theme.css"]') && document.currentScript?.src) {
+  if (!document.querySelector('link[href$="theme.css"], link[href*="theme.css?"]') && document.currentScript?.src) {
     const theme = document.createElement('link');
     theme.rel = 'stylesheet';
     theme.href = new URL('theme.css', document.currentScript.src).href;
