@@ -103,10 +103,14 @@
   document.querySelectorAll('.filters select:not([aria-label])').forEach((select) => {
     select.setAttribute('aria-label', select.options[0]?.textContent.trim() || select.name || 'Filter');
   });
-  document.querySelectorAll('.table-wrap').forEach((wrapper) => {
+  document.querySelectorAll('.table-wrap, .appointments-table-wrap, .dashboard-table-wrap').forEach((wrapper) => {
     wrapper.tabIndex = 0;
     wrapper.setAttribute('role', 'region');
-    wrapper.setAttribute('aria-label', 'Scrollable data table');
+    const section = wrapper.closest('section, dialog');
+    const heading = wrapper.closest('.patient-profile-dialog')
+      ? section?.querySelector('h3')
+      : section?.querySelector('h2');
+    wrapper.setAttribute('aria-label', heading?.textContent.trim() || 'Scrollable data table');
   });
 
   document.querySelectorAll('form[method="post"]').forEach((form) => form.addEventListener('submit', () => {
