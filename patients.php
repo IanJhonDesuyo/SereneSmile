@@ -225,6 +225,5 @@ page_header('Patient Management','patients');
       </div>
     </dialog>
   <?php endif ?>
-  <?php if (!$demo): ?><a class="dashboard-demo-link" href="<?=e(url('patients.php?demo=1'))?>">Preview patients with sample data</a><?php endif ?>
 </div>
 <?php page_footer();
