@@ -187,7 +187,6 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
       <label class="full">Notes <small>Optional</small><textarea name="notes" rows="3"><?=e($_POST['notes']??'')?></textarea></label><div class="full"><button type="submit" disabled>Create pending request</button></div>
     </form><?php endif ?>
   </section>
-  <?php if (!$demo): ?><a class="dashboard-demo-link" href="<?=e(url('appointments.php?demo=1'))?>">Preview appointments with sample data</a><?php endif ?>
 </div>
 <?php if (!$demo): ?>
 <script src="<?=e(url('assets/appointment-availability.js?v='.filemtime(__DIR__.'/assets/appointment-availability.js')))?>" defer></script>

@@ -23,6 +23,5 @@ page_header('Settings','settings');
       <div class="settings-actions"><button type="submit" <?=$demo ? 'disabled' : ''?>>Save settings</button></div>
     </form>
   </section>
-  <?php if (!$demo): ?><a class="dashboard-demo-link" href="<?=e(url('settings.php?demo=1'))?>">Preview settings with sample data</a><?php endif ?>
 </div>
 <?php page_footer();
