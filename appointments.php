@@ -160,7 +160,10 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
     </tbody></table></div>
   </section>
   <section class="appointments-create" id="create-request" aria-labelledby="create-title">
-    <div class="appointments-create-intro"><p class="appointments-kicker">Plan a visit</p><h2 id="create-title">Create an <span>appointment request.</span></h2><p>Choose a returning patient or enter a new patient’s details, then select a date, dentist, and service.</p></div>
+    <div class="appointments-create-intro">
+      <h2 id="create-title">New <span>appointment</span></h2>
+      <p>Select an existing patient or enter details for a new one.</p>
+    </div>
     <?php if ($demo): ?><p class="appointments-preview-form">Exit the preview to create an appointment with your clinic records.</p><?php else: ?><form method="post" class="form-grid appointments-form"><?=csrf_field()?><input type="hidden" name="action" value="create">
       <label class="full">Patient
         <select name="patient_id" required aria-controls="patient-intake">
@@ -182,9 +185,10 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
         </select>
         <small id="dentist-availability" role="status"></small>
       </label>
-      <label class="full">Service<select name="service_id" required><option value="">Select service</option><?php foreach($services as $s):?><option value="<?=$s['id']?>" <?=((string)$s['id']===($_POST['service_id']??''))?'selected':''?>><?=e($s['name'])?> — ₱<?=number_format((float)$s['price'],2)?></option><?php endforeach?></select></label>
+      <label>Service<select name="service_id" required><option value="">Select service</option><?php foreach($services as $s):?><option value="<?=$s['id']?>" <?=((string)$s['id']===($_POST['service_id']??''))?'selected':''?>><?=e($s['name'])?> — ₱<?=number_format((float)$s['price'],2)?></option><?php endforeach?></select></label>
       <label>Start time<input type="time" name="start_time" value="<?=e($_POST['start_time']??'')?>" required></label>
-      <label class="full">Notes <small>Optional</small><textarea name="notes" rows="3"><?=e($_POST['notes']??'')?></textarea></label><div class="full"><button type="submit" disabled>Create pending request</button></div>
+      <label class="full">Notes (optional)<textarea name="notes" rows="2"><?=e($_POST['notes']??'')?></textarea></label>
+      <div class="full"><button type="submit" disabled>Create pending request</button></div>
     </form><?php endif ?>
   </section>
 </div>

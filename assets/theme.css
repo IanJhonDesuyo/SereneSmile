@@ -604,14 +604,39 @@ tbody tr:hover { background: #f6fbfa; }
 .appointments-create-intro h2 { max-width: 300px; font-size: clamp(28px, 2.5vw, 36px); }
 .appointments-create-intro > p:last-child { max-width: 300px; font-size: 13px; }
 .appointments-form { align-content: start; }
-.appointments-form #patient-intake {
+#create-request {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 960px;
+  margin-inline: auto;
+  padding: clamp(14px, 2.5vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.admin-page #create-request .appointments-create-intro h2 {
+  max-width: none;
+  font-size: clamp(24px, 2.1vw, 30px);
+}
+#create-request .appointments-create-intro > p:last-child { max-width: none; margin-top: 4px; }
+#create-request .form-grid { gap: 10px 14px; }
+#create-request .form-grid > label { min-width: 0; gap: 4px; }
+#create-request #patient-intake {
   min-width: 0;
-  padding: 14px;
+  padding: 10px 12px 12px;
   margin: 0;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
-.appointments-form #patient-intake legend { padding-inline: 6px; font-weight: 700; }
+#create-request #patient-intake legend { padding-inline: 6px; font-weight: 700; }
+#create-request textarea { min-height: 60px; }
+#create-request #dentist-availability:empty { position: absolute; }
+@media (min-width: 561px) {
+  #create-request .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #create-request #patient-intake .full { grid-column: auto; }
+}
+@media (min-width: 1100px) {
+  #create-request #patient-intake .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .appointments-form input, .appointments-form select, .appointments-form textarea { background: #fff; }
 @media (max-width: 1100px) { .appointments-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .appointments-filter-actions { grid-column: 1 / -1; } }
 @media (max-width: 700px) { .appointments-intro { align-items: start; flex-direction: column; } .appointments-create { grid-template-columns: 1fr; } .appointments-section-heading { align-items: start; flex-direction: column; gap: 8px; } }
