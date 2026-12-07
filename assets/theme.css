@@ -350,6 +350,38 @@ tbody tr:hover { background: #f6fbfa; }
 .logout-dialog h2 { margin: 0; color: var(--primary); font: 600 24px/1.25 var(--display); }
 .logout-dialog p { margin: 10px 0 20px; color: var(--text-muted); }
 
+.admin-page:has(.patient-dialog[open]) { overflow: hidden; }
+.patient-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 28px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-3);
+}
+.patient-dialog::backdrop { background: rgba(24, 63, 59, .45); }
+.patient-dialog .modal-header { align-items: center; }
+.patient-dialog .modal-header h2 { color: var(--primary); font: 600 25px/1.25 var(--display); }
+.patient-dialog .modal-close { text-decoration: none; font-size: 22px; }
+.patient-dialog .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.patient-profile-dialog { width: min(820px, calc(100% - 32px)); }
+.patient-profile-dialog h3 { margin: 24px 0 12px; }
+.patient-profile-dialog .modal-actions { margin-top: 16px; }
+.patient-profile-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.patient-profile-details dt { font-weight: 700; }
+.patient-profile-details dd { margin: 2px 0 0; color: var(--text-muted); overflow-wrap: anywhere; }
+
 .admin-page .topbar {
   background: rgba(247, 248, 245, .94);
   border-color: var(--border);

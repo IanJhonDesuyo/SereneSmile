@@ -19,6 +19,15 @@
   });
   document.querySelectorAll('[data-nav-close]').forEach((el) => el.addEventListener('click', closeNavigation));
   const logoutDialog = document.getElementById('logout-dialog');
+  const patientDialog = document.querySelector('[data-patient-dialog]');
+  if (patientDialog && typeof patientDialog.showModal === 'function') {
+    patientDialog.removeAttribute('open');
+    patientDialog.showModal();
+    patientDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      window.location.assign(patientDialog.dataset.closeUrl);
+    });
+  }
   document.querySelector('[aria-controls="logout-dialog"]')?.addEventListener('click', () => {
     logoutDialog?.showModal();
   });
