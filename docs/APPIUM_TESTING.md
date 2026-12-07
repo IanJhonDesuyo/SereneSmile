@@ -119,9 +119,9 @@ The test automates Chrome in the emulator and checks:
 3. A configured administrator can log in.
 4. The dashboard loads.
 5. Mobile navigation opens Patient Management.
-6. Patient create, search/read, and update.
+6. Create a patient through an appointment, then search and edit their record.
 7. Dentist create, read, update, and deactivate (soft delete).
-8. Dental Service create, read, update, and delete.
+8. Create, verify, and delete an unused dental service.
 9. Appointment create, approve, and complete workflow.
 
 Expected result:
@@ -133,7 +133,7 @@ PASS: Administrator signed in
 PASS: Patients navigation works
 ```
 
-If the admin variables are omitted, authenticated tests are skipped. If `RUN_CRUD_TESTS=true` is omitted, database-changing tests are skipped. Patients have no hard-delete feature, dentists use deactivation, and appointments preserve status history, so the suite tests the lifecycle the application actually supports.
+If the admin variables are omitted, authenticated tests are skipped. If `RUN_CRUD_TESTS=true` is omitted, database-changing tests are skipped. For the full suite, prepare an active service and a dentist available tomorrow at 11:00 a.m. and 3:00 p.m. Patients created through appointments appear in the Patients list. The manual Remove action archives a patient while preserving their appointment history.
 
 ### 5. End the session
 

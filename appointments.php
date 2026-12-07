@@ -1,6 +1,7 @@
 <?php
 require __DIR__.'/includes/bootstrap.php';require_admin();require __DIR__.'/includes/layout.php';
 require __DIR__.'/includes/appointment_availability.php';
+require __DIR__.'/includes/patient_records.php';
 
 $today = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_dentists'])) {
@@ -19,13 +20,108 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_dentists'])) 
 
 $selectedDate = $_SERVER['REQUEST_METHOD'] === 'POST' ? post_string('appointment_date', 10) : '';
 $selectedDentist = $_SERVER['REQUEST_METHOD'] === 'POST' ? (int)($_POST['dentist_id'] ?? 0) : 0;
+$patientChoice = is_string($_POST['patient_id'] ?? null) ? $_POST['patient_id'] : '';
+$patientDetails = $patientChoice === 'new' ? patient_details_from_post() : [];
 $allowed=['Pending','Approved','Rejected','Completed','Cancelled'];
 if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();$action=$_POST['action']??'';
  if($action==='status'){$id=(int)($_POST['id']??0);$status=post_string('status',20);$q=$pdo->prepare('SELECT status FROM appointments WHERE id=?');$q->execute([$id]);$current=$q->fetchColumn();$transitions=['Pending'=>['Approved','Rejected','Cancelled'],'Approved'=>['Completed','Cancelled'],'Rejected'=>[],'Completed'=>[],'Cancelled'=>[]];if(!$current||!in_array($status,$transitions[$current]??[],true))flash('error','That appointment status change is not allowed.');else{$pdo->prepare('UPDATE appointments SET status=? WHERE id=?')->execute([$status,$id]);audit($pdo,'appointment.status_'.$status,'appointment',$id);flash('success','Appointment marked '.$status.'.');}redirect('appointments.php');}
- if($action==='create'){$patient=(int)($_POST['patient_id']??0);$dentist=(int)($_POST['dentist_id']??0);$service=(int)($_POST['service_id']??0);$date=post_string('appointment_date',10);$start=post_string('start_time',5);$notes=post_string('notes',2000);$errors=[];$q=$pdo->prepare('SELECT * FROM dental_services WHERE id=? AND is_active=1');$q->execute([$service]);$svc=$q->fetch();if(!$patient||!$dentist||!$svc||!valid_date($date)||$date<$today||!valid_time($start))$errors[]='Select a valid patient, dentist, service, date and time.';if(!$errors){$end=(new DateTime($date.' '.$start))->modify('+'.(int)$svc['duration_minutes'].' minutes')->format('H:i:s');$dow=(int)(new DateTime($date))->format('w');$q=$pdo->prepare('SELECT COUNT(*) FROM dentist_schedules s JOIN dentists d ON d.id=s.dentist_id AND d.is_active=1 WHERE s.dentist_id=? AND s.day_of_week=? AND s.is_active=1 AND s.start_time<=? AND s.end_time>=?');$q->execute([$dentist,$dow,$start,$end]);if(!$q->fetchColumn())$errors[]='The selected time is outside this dentist’s available schedule.';$q=$pdo->prepare("SELECT COUNT(*) FROM unavailable_slots WHERE (dentist_id=? OR dentist_id IS NULL) AND unavailable_date=? AND (start_time IS NULL OR (start_time<? AND end_time>?))");$q->execute([$dentist,$date,$end,$start]);if($q->fetchColumn())$errors[]='The selected time is blocked or unavailable.';$q=$pdo->prepare("SELECT COUNT(*) FROM appointments WHERE dentist_id=? AND appointment_date=? AND status IN ('Pending','Approved') AND start_time<? AND end_time>?");$q->execute([$dentist,$date,$end,$start]);if($q->fetchColumn())$errors[]='That dentist already has an overlapping appointment.';}
- if(!$errors){$q=$pdo->prepare('INSERT INTO appointments(patient_id,dentist_id,service_id,appointment_date,start_time,end_time,status,notes,service_name_snapshot,service_price_snapshot) VALUES(?,?,?,?,?,?,\'Pending\',?,?,?)');$q->execute([$patient,$dentist,$service,$date,$start,$end,$notes?:null,$svc['name'],$svc['price']]);$id=(int)$pdo->lastInsertId();audit($pdo,'appointment.created','appointment',$id);flash('success','Appointment request created.');redirect('appointments.php');}}
+ if ($action === 'create') {
+    $patient = (int)$patientChoice;
+    $dentist = $selectedDentist;
+    $service = (int)($_POST['service_id'] ?? 0);
+    $date = $selectedDate;
+    $start = post_string('start_time', 5);
+    $notes = post_string('notes', 2000);
+    $newPatient = $patientChoice === 'new';
+    $errors = $newPatient ? patient_details_errors($patientDetails) : [];
+    if ((!$newPatient && $patient < 1) || $dentist < 1 || $service < 1
+        || !valid_date($date) || $date < $today || !valid_time($start)) {
+        $errors[] = 'Select a valid patient, dentist, service, date and time.';
+    }
+    if (!$errors) {
+        $q = $pdo->prepare('SELECT * FROM dental_services WHERE id = ? AND is_active = 1');
+        $q->execute([$service]);
+        $svc = $q->fetch();
+        if (!$svc) $errors[] = 'Select an active dental service.';
+    }
+    if (!$errors) {
+        try {
+            $pdo->beginTransaction();
+            $q = $pdo->prepare('SELECT id FROM dentists WHERE id = ? AND is_active = 1 FOR UPDATE');
+            $q->execute([$dentist]);
+            if (!$q->fetchColumn()) $errors[] = 'Select an active dentist.';
+
+            $startAt = new DateTimeImmutable($date.' '.$start);
+            $endAt = $startAt->modify('+'.(int)$svc['duration_minutes'].' minutes');
+            $end = $endAt->format('H:i:s');
+            $q = $pdo->prepare(
+                'SELECT 1 FROM dentist_schedules
+                 WHERE dentist_id=? AND day_of_week=? AND is_active=1 AND start_time<=? AND end_time>=? LIMIT 1'
+            );
+            $q->execute([$dentist, (int)$startAt->format('w'), $start, $end]);
+            if ($endAt->format('Y-m-d') !== $date || !$q->fetchColumn()) {
+                $errors[] = 'The selected time is outside this dentist’s available schedule.';
+            }
+            $q = $pdo->prepare(
+                'SELECT 1 FROM unavailable_slots
+                 WHERE (dentist_id=? OR dentist_id IS NULL) AND unavailable_date=?
+                 AND (start_time IS NULL OR (start_time<? AND end_time>?)) LIMIT 1'
+            );
+            $q->execute([$dentist, $date, $end, $start]);
+            if ($q->fetchColumn()) $errors[] = 'The selected time is blocked or unavailable.';
+
+            $q = $pdo->prepare(
+                "SELECT 1 FROM appointments WHERE dentist_id=? AND appointment_date=?
+                 AND status IN ('Pending','Approved') AND start_time<? AND end_time>? LIMIT 1"
+            );
+            $q->execute([$dentist, $date, $end, $start]);
+            if ($q->fetchColumn()) $errors[] = 'That dentist already has an overlapping appointment.';
+
+            if (!$newPatient && !lock_active_patient($pdo, $patient)) {
+                $errors[] = 'Select a patient from the active list.';
+            }
+
+            if ($errors) {
+                $pdo->rollBack();
+            } else {
+                if ($newPatient) {
+                    try {
+                        $q = $pdo->prepare(
+                            'INSERT INTO patients (first_name,last_name,email,phone,birth_date,address) VALUES (?,?,?,?,?,?)'
+                        );
+                        $q->execute(patient_details_values($patientDetails));
+                    } catch (PDOException $exception) {
+                        if ((int)($exception->errorInfo[1] ?? 0) !== 1062) throw $exception;
+                        $pdo->rollBack();
+                        $errors[] = 'That email belongs to an existing patient. Select their record if it is active.';
+                    }
+                    if (!$errors) {
+                        $patient = (int)$pdo->lastInsertId();
+                        audit($pdo, 'patient.saved', 'patient', $patient);
+                    }
+                }
+
+                if (!$errors) {
+                    $q = $pdo->prepare(
+                        "INSERT INTO appointments (patient_id,dentist_id,service_id,appointment_date,start_time,end_time,status,notes,service_name_snapshot,service_price_snapshot)
+                         VALUES (?,?,?,?,?,?,'Pending',?,?,?)"
+                    );
+                    $q->execute([$patient,$dentist,$service,$date,$start,$end,$notes ?: null,$svc['name'],$svc['price']]);
+                    audit($pdo, 'appointment.created', 'appointment', (int)$pdo->lastInsertId());
+                    $pdo->commit();
+                    flash('success', 'Appointment request created.');
+                    redirect('appointments.php');
+                }
+            }
+        } catch (PDOException $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('Appointment creation failed with SQLSTATE ' . $exception->getCode());
+            $errors[] = 'The appointment could not be saved. Please try again.';
+        }
+    }
+ }
 }
-$where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date','dentist'=>'a.dentist_id'] as $k=>$col){if(!empty($_GET[$k])){$where[]="$col=?";$params[]=$_GET[$k];}}if(!empty($_GET['q'])){$where[]="CONCAT(p.first_name,' ',p.last_name) LIKE ?";$params[]='%'.trim($_GET['q']).'%';}$sql="SELECT a.*,CONCAT(p.first_name,' ',p.last_name) patient,CONCAT(d.first_name,' ',d.last_name) dentist FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN dentists d ON d.id=a.dentist_id".($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY a.appointment_date DESC,a.start_time DESC';$q=$pdo->prepare($sql);$q->execute($params);$appointments=$q->fetchAll();$patients=$pdo->query("SELECT id,CONCAT(first_name,' ',last_name) name FROM patients ORDER BY last_name")->fetchAll();$dentists=$pdo->query("SELECT id,CONCAT(first_name,' ',last_name) name FROM dentists WHERE is_active=1 ORDER BY last_name")->fetchAll();$services=$pdo->query('SELECT id,name,price FROM dental_services WHERE is_active=1 ORDER BY name')->fetchAll();page_header('Appointment Management','appointments');
+$where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date','dentist'=>'a.dentist_id'] as $k=>$col){if(!empty($_GET[$k])){$where[]="$col=?";$params[]=$_GET[$k];}}if(!empty($_GET['q'])){$where[]="CONCAT(p.first_name,' ',p.last_name) LIKE ?";$params[]='%'.trim($_GET['q']).'%';}$sql="SELECT a.*,CONCAT(p.first_name,' ',p.last_name) patient,CONCAT(d.first_name,' ',d.last_name) dentist FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN dentists d ON d.id=a.dentist_id".($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY a.appointment_date DESC,a.start_time DESC';$q=$pdo->prepare($sql);$q->execute($params);$appointments=$q->fetchAll();$patients=$pdo->query("SELECT p.id, CONCAT(p.first_name,' ',p.last_name) AS name FROM patients p WHERE " . PATIENT_NOT_ARCHIVED . " ORDER BY p.last_name, p.first_name")->fetchAll();$dentists=$pdo->query("SELECT id,CONCAT(first_name,' ',last_name) name FROM dentists WHERE is_active=1 ORDER BY last_name")->fetchAll();$services=$pdo->query('SELECT id,name,price FROM dental_services WHERE is_active=1 ORDER BY name')->fetchAll();page_header('Appointment Management','appointments');
  $demo = isset($_GET['demo']) && $_GET['demo'] === '1';
  if ($demo) {
      $day = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
@@ -64,9 +160,21 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
     </tbody></table></div>
   </section>
   <section class="appointments-create" id="create-request" aria-labelledby="create-title">
-    <div class="appointments-create-intro"><p class="appointments-kicker">Plan a visit</p><h2 id="create-title">Create an <span>appointment request.</span></h2><p>Choose a patient, dentist, service, and time to add a new pending request.</p></div>
+    <div class="appointments-create-intro"><p class="appointments-kicker">Plan a visit</p><h2 id="create-title">Create an <span>appointment request.</span></h2><p>Choose a returning patient or enter a new patient’s details, then select a date, dentist, and service.</p></div>
     <?php if ($demo): ?><p class="appointments-preview-form">Exit the preview to create an appointment with your clinic records.</p><?php else: ?><form method="post" class="form-grid appointments-form"><?=csrf_field()?><input type="hidden" name="action" value="create">
-      <label>Patient<select name="patient_id" required><option value="">Select patient</option><?php foreach($patients as $p):?><option value="<?=$p['id']?>" <?=((string)$p['id']===($_POST['patient_id']??''))?'selected':''?>><?=e($p['name'])?></option><?php endforeach?></select></label>
+      <label class="full">Patient
+        <select name="patient_id" required aria-controls="patient-intake">
+          <option value="">Select patient</option>
+          <option value="new" <?=$patientChoice === 'new' ? 'selected' : ''?>>New patient — enter personal information</option>
+          <?php foreach ($patients as $p): ?>
+            <option value="<?=$p['id']?>" <?=((string)$p['id'] === $patientChoice) ? 'selected' : ''?>><?=e($p['name'])?></option>
+          <?php endforeach ?>
+        </select>
+      </label>
+      <fieldset class="full" id="patient-intake" <?=$patientChoice === 'new' ? '' : 'hidden disabled'?>>
+        <legend>Patient information</legend>
+        <div class="form-grid"><?php render_patient_fields($patientDetails); ?></div>
+      </fieldset>
       <label>Date<input type="date" name="appointment_date" min="<?=e($today)?>" value="<?=e($selectedDate)?>" required></label>
       <label>Dentist
         <select name="dentist_id" required disabled data-selected="<?=$selectedDentist?>" aria-describedby="dentist-availability">
@@ -82,6 +190,6 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
   <?php if (!$demo): ?><a class="dashboard-demo-link" href="<?=e(url('appointments.php?demo=1'))?>">Preview appointments with sample data</a><?php endif ?>
 </div>
 <?php if (!$demo): ?>
-<script src="<?=e(url('assets/appointment-availability.js'))?>" defer></script>
+<script src="<?=e(url('assets/appointment-availability.js?v='.filemtime(__DIR__.'/assets/appointment-availability.js')))?>" defer></script>
 <?php endif; ?>
 <?php page_footer();

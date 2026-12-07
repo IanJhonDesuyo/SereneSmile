@@ -6,11 +6,15 @@ if (empty($_SESSION['admin_id'])) {
 }
 require_admin();
 require __DIR__.'/includes/layout.php';
+require __DIR__.'/includes/patient_records.php';
 
 $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Manila'));
 $today = $now->format('Y-m-d');
 $counts = [
-    'patients' => (int)$pdo->query('SELECT COUNT(*) FROM patients')->fetchColumn(),
+    'patients' => (int)$pdo->query(
+        'SELECT COUNT(*) FROM patients p
+         WHERE EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = p.id) AND ' . PATIENT_NOT_ARCHIVED
+    )->fetchColumn(),
     'pending' => (int)$pdo->query("SELECT COUNT(*) FROM appointments WHERE status = 'Pending'")->fetchColumn(),
 ];
 $q = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE appointment_date = ? AND status IN ('Approved', 'Completed')");
@@ -68,7 +72,7 @@ page_header('Dashboard', 'dashboard');
     <a class="dashboard-stat" href="<?=e(url('appointments.php?date='.$today))?>"><span class="dashboard-stat-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span><span>Today’s appointments</span><strong><?=number_format($counts['today'])?></strong><small>Approved and completed</small></a>
     <a class="dashboard-stat" href="<?=e(url('appointments.php?status=Pending'))?>"><span class="dashboard-stat-icon"><i data-lucide="clipboard-list" aria-hidden="true"></i></span><span>Pending requests</span><strong><?=number_format($counts['pending'])?></strong><small>Waiting for review</small></a>
     <a class="dashboard-stat" href="<?=e(url('appointments.php?status=Approved'))?>"><span class="dashboard-stat-icon"><i data-lucide="calendar-check" aria-hidden="true"></i></span><span>Upcoming appointments</span><strong><?=number_format($counts['upcoming'])?></strong><small>Approved, from now</small></a>
-    <a class="dashboard-stat" href="<?=e(url('patients.php'))?>"><span class="dashboard-stat-icon"><i data-lucide="users" aria-hidden="true"></i></span><span>Registered patients</span><strong><?=number_format($counts['patients'])?></strong><small>All time</small></a>
+    <a class="dashboard-stat" href="<?=e(url('patients.php'))?>"><span class="dashboard-stat-icon"><i data-lucide="users" aria-hidden="true"></i></span><span>Patients with appointments</span><strong><?=number_format($counts['patients'])?></strong><small>Active patient list</small></a>
   </section>
   <div class="dashboard-primary">
     <section class="dashboard-panel dashboard-schedule" aria-labelledby="schedule-title">

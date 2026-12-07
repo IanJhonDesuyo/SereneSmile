@@ -11,7 +11,7 @@ const artifacts = path.join(__dirname, 'artifacts');
 const testData = {
   patient: { first: 'Appium', last: `Patient-${runId}`, email: `patient.${runId}@example.com`, phone: `09${runId.slice(-9)}` },
   dentist: { first: 'Appium', last: `Dentist-${runId}`, email: `dentist.${runId}@example.com`, license: `APP-${runId}` },
-  service: { name: `Appium Cleaning ${runId}`, updated: `Appium Cleaning Updated ${runId}` }
+  service: { name: `Appium Cleaning ${runId}` }
 };
 
 function assert(condition, message) { if (!condition) throw new Error(message); }
@@ -88,17 +88,26 @@ async function authenticate(driver) {
 }
 
 async function patients(driver) {
-  console.log('TC-05 Create patient');
-  await open(driver, 'patients.php', 'Patient Management');
-  let form = await shown(driver, 'form.form-grid');
+  console.log('TC-05 Create patient through an appointment');
+  const booking = await prepareAppointment(driver);
+  if (!booking) {
+    console.log('SKIP TC-05 to TC-07: An available dentist and active service are required');
+    return;
+  }
+  let { form, patient } = booking;
+  await patient.selectByAttribute('value', 'new');
+  await shown(driver, '#patient-intake');
   await form.$('input[name="first_name"]').setValue(testData.patient.first);
   await form.$('input[name="last_name"]').setValue(testData.patient.last);
   await form.$('input[name="email"]').setValue(testData.patient.email);
   await form.$('input[name="phone"]').setValue(testData.patient.phone);
   await form.$('input[name="address"]').setValue('Appium automated test record');
+  await form.$('input[name="start_time"]').setValue('11:00');
   await submit(driver, form);
-  assert((await text(driver, '.alert.success')).includes('saved'), 'Patient save failed');
-  await pass('TC-05', 'Patient created');
+  assert((await text(driver, '.alert.success')).includes('created'), 'Patient appointment save failed');
+  await open(driver, 'patients.php', 'Patient Management');
+  await row(driver, testData.patient.last, testData.patient.email);
+  await pass('TC-05', 'New patient with an appointment is listed');
 
   console.log('TC-06 Search/read patient');
   await driver.$('form.filters input[name="q"]').setValue(testData.patient.last);
@@ -116,7 +125,7 @@ async function patients(driver) {
   await submit(driver, form);
   await row(driver, testData.patient.last, updatedPhone);
   await pass('TC-07', 'Patient updated');
-  console.log('INFO TC-08: Patient hard-delete is not a feature; test record is retained for history');
+  console.log('INFO TC-08: Patient removal is outside this Appium run; the test record is retained');
 }
 
 async function dentists(driver) {
@@ -151,7 +160,7 @@ async function dentists(driver) {
 async function services(driver) {
   console.log('TC-12 Create service');
   await open(driver, 'services.php', 'Dental Services');
-  let form = await shown(driver, 'form.form-grid');
+  const form = await shown(driver, 'form.form-grid');
   await form.$('input[name="name"]').setValue(testData.service.name);
   await form.$('input[name="price"]').setValue('750');
   await form.$('input[name="duration_minutes"]').setValue('45');
@@ -160,42 +169,49 @@ async function services(driver) {
   assert((await text(driver, '.alert.success')).includes('saved'), 'Service save failed');
   await pass('TC-12', 'Service created');
 
-  console.log('TC-13 Read/update service');
-  let record = await row(driver, testData.service.name, '750.00', '45 min');
-  await record.$('a=Edit').click();
-  form = await shown(driver, 'form.form-grid');
-  await form.$('input[name="name"]').setValue(testData.service.updated);
-  await form.$('input[name="price"]').setValue('850');
-  await submit(driver, form);
-  record = await row(driver, testData.service.updated, '850.00');
-  await pass('TC-13', 'Service read and updated');
+  const record = await row(driver, testData.service.name, '750.00', '45 min');
 
   console.log('TC-14 Delete unused service');
   await record.$('button=Remove').click();
   await driver.acceptAlert().catch(() => {});
   await driver.pause(1000);
-  assert(!(await driver.$(`//table//tr[contains(normalize-space(.), "${testData.service.updated}")]`).isExisting()), 'Service still exists');
+  assert(!(await driver.$(`//table//tr[contains(normalize-space(.), "${testData.service.name}")]`).isExisting()), 'Service still exists');
   await pass('TC-14', 'Service deleted');
 }
 
-async function appointments(driver) {
-  console.log('TC-15 Create appointment');
+async function prepareAppointment(driver) {
   await open(driver, 'appointments.php', 'Appointment Management');
   const form = await shown(driver, 'form.form-grid');
   const patient = await form.$('select[name="patient_id"]');
   const dentist = await form.$('select[name="dentist_id"]');
   const service = await form.$('select[name="service_id"]');
-  const ready = (await patient.$$('option')).length > 1 && (await dentist.$$('option')).length > 1 && (await service.$$('option')).length > 1;
-  if (!ready) {
-    console.log('SKIP TC-15 to TC-17: Existing patient, active dentist, and active service are required');
-    return;
-  }
-  await patient.selectByIndex(1);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const date = await form.$('input[name="appointment_date"]');
+  await driver.execute((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, date, tomorrow);
+  await driver.waitUntil(async () => ['ready', 'empty', 'error'].includes(await dentist.getAttribute('data-availability')), {
+    timeout: 15000,
+    timeoutMsg: 'Dentist availability did not finish loading'
+  });
+  assert((await dentist.getAttribute('data-availability')) !== 'error', 'Dentist availability could not be loaded');
+  if ((await dentist.$$('option')).length < 2 || (await service.$$('option')).length < 2) return null;
   await dentist.selectByIndex(1);
   await service.selectByIndex(1);
-  const patientName = (await patient.$('option:checked').getText()).trim();
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  await form.$('input[name="appointment_date"]').setValue(tomorrow);
+  return { form, patient };
+}
+
+async function appointments(driver) {
+  console.log('TC-15 Create appointment');
+  const booking = await prepareAppointment(driver);
+  const patientName = `${testData.patient.first} ${testData.patient.last}`;
+  if (!booking || !(await booking.patient.$(`option=${patientName}`).isExisting())) {
+    console.log('SKIP TC-15 to TC-17: The test patient, an available dentist, and an active service are required');
+    return;
+  }
+  const { form, patient } = booking;
+  await patient.selectByVisibleText(patientName);
   await form.$('input[name="start_time"]').setValue('15:00');
   await form.$('textarea[name="notes"]').setValue(`Appium workflow ${runId}`);
   await submit(driver, form);

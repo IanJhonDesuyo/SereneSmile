@@ -4,9 +4,23 @@
 
   const date = form.elements.appointment_date;
   const dentist = form.elements.dentist_id;
+  const patient = form.elements.patient_id;
+  const intake = document.getElementById('patient-intake');
   const submit = form.querySelector('button[type="submit"]');
   const status = document.getElementById('dentist-availability');
   let request;
+
+  function toggleIntake() {
+    const isNew = patient.value === 'new';
+    intake.hidden = !isNew;
+    intake.disabled = !isNew;
+  }
+  if (window.location.hash === '#patient-intake' && !patient.value) {
+    patient.value = 'new';
+  }
+  patient.addEventListener('change', toggleIntake);
+  toggleIntake();
+  if (window.location.hash === '#patient-intake' && !intake.hidden) intake.scrollIntoView();
 
   function reset(message, state) {
     dentist.dataset.availability = state;
