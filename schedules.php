@@ -11,6 +11,141 @@ if ($demo) {
  $sampleDate = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
  $blocks = [['id'=>0,'dentist'=>'Sofia Cruz','unavailable_date'=>$sampleDate->modify('+3 days')->format('Y-m-d'),'start_time'=>'13:00','end_time'=>'15:00','reason'=>'Personal time'], ['id'=>0,'dentist'=>null,'unavailable_date'=>$sampleDate->modify('+7 days')->format('Y-m-d'),'start_time'=>null,'end_time'=>null,'reason'=>'Clinic closed']];
 }
+$weeklyError = !empty($errors) && ($action ?? '') === 'schedule';
+$blockError = !empty($errors) && ($action ?? '') === 'block';
+$openForm = $weeklyError ? 'weekly' : ($blockError ? 'block' : ($_GET['form'] ?? ''));
+$scheduleUrl = url('schedules.php');
 page_header('Schedules & Availability','schedules');
 ?>
-<div class="records-page"><?php if ($demo): ?><div class="dashboard-demo-notice"><span><strong>Sample data preview</strong> — Changes are disabled.</span><a href="<?=e(url('schedules.php'))?>">Exit preview</a></div><?php endif ?><div class="records-intro"><div><p class="appointments-kicker">Planning ahead</p><h1>Schedules and availability<span>.</span></h1><p>Manage weekly hours and time away from the clinic.</p></div></div><?php if(!empty($errors)):?><div class="alert error"><?=e(implode(' ',$errors))?></div><?php endif?><div class="schedule-layout"><section class="records-list"><h2>Weekly dentist schedules</h2><div class="table-wrap"><table><thead><tr><th>Dentist</th><th>Day</th><th>Hours</th><th>Slot</th><th>Actions</th></tr></thead><tbody><?php foreach($schedules as $s):?><tr><td>Dr. <?=e($s['dentist'])?></td><td><?=$days[$s['day_of_week']]?></td><td><?=date('g:i A',strtotime($s['start_time']))?>–<?=date('g:i A',strtotime($s['end_time']))?></td><td><?=$s['slot_minutes']?> min</td><td><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="delete_schedule"><input type="hidden" name="id" value="<?=$s['id']?>"><button <?=$demo ? 'disabled' : ''?> class="btn danger sm" data-confirm="Remove this schedule?">Remove</button></form></td></tr><?php endforeach?><?php if(!$schedules):?><tr><td colspan="5" class="empty">No weekly schedules yet.</td></tr><?php endif?></tbody></table></div><div class="appointments-create schedule-create"><div class="appointments-create-intro"><p class="appointments-kicker">Recurring hours</p><h2>Add weekly <span>availability.</span></h2><p>Choose a dentist and set their regular working hours.</p></div><form method="post" class="form-grid appointments-form"><?=csrf_field()?><input type="hidden" name="action" value="schedule"><label>Dentist<select name="dentist_id" required><?php foreach($dentists as $d):?><option value="<?=$d['id']?>">Dr. <?=e($d['name'])?></option><?php endforeach?></select></label><label>Day<select name="day_of_week"><?php foreach($days as $i=>$day):?><option value="<?=$i?>"><?=$day?></option><?php endforeach?></select></label><label>Starts<input type="time" name="start_time" required></label><label>Ends<input type="time" name="end_time" required></label><label>Slot minutes<input type="number" name="slot_minutes" min="5" step="5" value="30" required></label><div class="full"><button <?=$demo ? 'disabled' : ''?>>Add schedule</button></div></form></div></section><section class="records-list"><h2>Blocked dates &amp; times</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Who / Reason</th><th>Actions</th></tr></thead><tbody><?php foreach($blocks as $b):?><tr><td><?=date('M j, Y',strtotime($b['unavailable_date']))?><br><small><?=$b['start_time']?date('g:i A',strtotime($b['start_time'])).'–'.date('g:i A',strtotime($b['end_time'])):'All day'?></small></td><td><?=e($b['dentist']?'Dr. '.$b['dentist']:'Entire clinic')?><br><small><?=e($b['reason'])?></small></td><td><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="delete_block"><input type="hidden" name="id" value="<?=$b['id']?>"><button <?=$demo ? 'disabled' : ''?> class="btn danger sm">Remove</button></form></td></tr><?php endforeach?><?php if(!$blocks):?><tr><td colspan="3" class="empty">No upcoming blocked times.</td></tr><?php endif?></tbody></table></div><div class="appointments-create schedule-create"><div class="appointments-create-intro"><p class="appointments-kicker">Time away</p><h2>Block <span>availability.</span></h2><p>Set aside time for one dentist or the entire clinic.</p></div><form method="post" class="form-grid appointments-form"><?=csrf_field()?><input type="hidden" name="action" value="block"><label class="full">Dentist<select name="dentist_id"><option value="">Entire clinic</option><?php foreach($dentists as $d):?><option value="<?=$d['id']?>">Dr. <?=e($d['name'])?></option><?php endforeach?></select></label><label>Date<input type="date" name="unavailable_date" min="<?=date('Y-m-d')?>" required></label><label>Reason<input name="reason" maxlength="255"></label><label>From (optional)<input type="time" name="start_time"></label><label>To (optional)<input type="time" name="end_time"></label><div class="full"><button <?=$demo ? 'disabled' : ''?>>Block time</button></div></form></div></section></div></div><?php page_footer();
+<div class="records-page">
+  <?php if ($demo): ?>
+    <div class="dashboard-demo-notice"><span><strong>Sample data preview</strong> — Changes are disabled.</span><a href="<?=e(url('schedules.php'))?>">Exit preview</a></div>
+  <?php endif ?>
+  <div class="records-intro">
+    <div>
+      <p class="appointments-kicker">Planning ahead</p>
+      <h1>Schedules and availability<span>.</span></h1>
+      <p>Manage weekly hours and time away from the clinic.</p>
+    </div>
+  </div>
+
+  <div class="schedule-layout">
+    <section class="records-list">
+      <div class="toolbar">
+        <h2>Weekly dentist schedules</h2>
+        <?php if (!$demo): ?>
+          <a class="btn" href="<?=e(url('schedules.php?form=weekly'))?>" aria-haspopup="dialog" aria-controls="weekly-schedule-dialog" data-open-entry-dialog>Add weekly schedule</a>
+        <?php endif ?>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dentist</th><th>Day</th><th>Hours</th><th>Slot</th><th>Actions</th></tr></thead>
+          <tbody>
+          <?php foreach ($schedules as $s): ?>
+            <tr>
+              <td>Dr. <?=e($s['dentist'])?></td>
+              <td><?=$days[$s['day_of_week']]?></td>
+              <td><?=date('g:i A', strtotime($s['start_time']))?>–<?=date('g:i A', strtotime($s['end_time']))?></td>
+              <td><?=$s['slot_minutes']?> min</td>
+              <td><form method="post">
+                <?=csrf_field()?>
+                <input type="hidden" name="action" value="delete_schedule">
+                <input type="hidden" name="id" value="<?=$s['id']?>">
+                <button <?=$demo ? 'disabled' : ''?> class="btn danger sm" data-confirm="Remove this schedule?">Remove</button>
+              </form></td>
+            </tr>
+          <?php endforeach ?>
+          <?php if (!$schedules): ?><tr><td colspan="5" class="empty">No weekly schedules yet.</td></tr><?php endif ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="records-list">
+      <div class="toolbar">
+        <h2>Blocked dates &amp; times</h2>
+        <?php if (!$demo): ?>
+          <a class="btn" href="<?=e(url('schedules.php?form=block'))?>" aria-haspopup="dialog" aria-controls="blocked-time-dialog" data-open-entry-dialog>Block time</a>
+        <?php endif ?>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Who / Reason</th><th>Actions</th></tr></thead>
+          <tbody>
+          <?php foreach ($blocks as $b): ?>
+            <tr>
+              <td><?=date('M j, Y', strtotime($b['unavailable_date']))?><br><small><?=$b['start_time'] ? date('g:i A', strtotime($b['start_time'])).'–'.date('g:i A', strtotime($b['end_time'])) : 'All day'?></small></td>
+              <td><?=e($b['dentist'] ? 'Dr. '.$b['dentist'] : 'Entire clinic')?><br><small><?=e($b['reason'])?></small></td>
+              <td><form method="post">
+                <?=csrf_field()?>
+                <input type="hidden" name="action" value="delete_block">
+                <input type="hidden" name="id" value="<?=$b['id']?>">
+                <button <?=$demo ? 'disabled' : ''?> class="btn danger sm">Remove</button>
+              </form></td>
+            </tr>
+          <?php endforeach ?>
+          <?php if (!$blocks): ?><tr><td colspan="3" class="empty">No upcoming blocked times.</td></tr><?php endif ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <?php if (!$demo): ?>
+    <dialog id="weekly-schedule-dialog" class="entry-dialog" aria-labelledby="weekly-schedule-title" <?=$openForm === 'weekly' ? 'open' : ''?>>
+      <div class="modal-header">
+        <h2 id="weekly-schedule-title">Add weekly availability</h2>
+        <a class="modal-close" href="<?=e($scheduleUrl)?>" aria-label="Close weekly schedule form" data-close-entry-dialog>×</a>
+      </div>
+      <form method="post" action="<?=e($scheduleUrl)?>" class="form-grid">
+        <?=csrf_field()?>
+        <input type="hidden" name="action" value="schedule">
+        <?php if ($weeklyError): ?><div class="full alert error" role="alert"><?=e(implode(' ', $errors))?></div><?php endif ?>
+        <label>Dentist
+          <select name="dentist_id" autofocus required>
+            <?php foreach ($dentists as $d): ?><option value="<?=$d['id']?>" <?=$weeklyError && (int)$d['id'] === $dentist ? 'selected' : ''?>>Dr. <?=e($d['name'])?></option><?php endforeach ?>
+          </select>
+        </label>
+        <label>Day
+          <select name="day_of_week">
+            <?php foreach ($days as $i => $weekday): ?><option value="<?=$i?>" <?=$weeklyError && $i === $day ? 'selected' : ''?>><?=e($weekday)?></option><?php endforeach ?>
+          </select>
+        </label>
+        <label>Starts<input type="time" name="start_time" required value="<?=e($weeklyError ? $start : '')?>"></label>
+        <label>Ends<input type="time" name="end_time" required value="<?=e($weeklyError ? $end : '')?>"></label>
+        <label>Slot minutes<input type="number" name="slot_minutes" min="5" step="5" value="<?=$weeklyError ? $slot : 30?>" required></label>
+        <div class="full modal-actions">
+          <a class="btn secondary" href="<?=e($scheduleUrl)?>" data-close-entry-dialog>Cancel</a>
+          <button type="submit">Add schedule</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="blocked-time-dialog" class="entry-dialog" aria-labelledby="blocked-time-title" <?=$openForm === 'block' ? 'open' : ''?>>
+      <div class="modal-header">
+        <h2 id="blocked-time-title">Block time</h2>
+        <a class="modal-close" href="<?=e($scheduleUrl)?>" aria-label="Close blocked time form" data-close-entry-dialog>×</a>
+      </div>
+      <form method="post" action="<?=e($scheduleUrl)?>" class="form-grid">
+        <?=csrf_field()?>
+        <input type="hidden" name="action" value="block">
+        <?php if ($blockError): ?><div class="full alert error" role="alert"><?=e(implode(' ', $errors))?></div><?php endif ?>
+        <label>Dentist
+          <select name="dentist_id">
+            <option value="">Entire clinic</option>
+            <?php foreach ($dentists as $d): ?><option value="<?=$d['id']?>" <?=$blockError && (int)$d['id'] === $dentist ? 'selected' : ''?>>Dr. <?=e($d['name'])?></option><?php endforeach ?>
+          </select>
+        </label>
+        <label>Date<input type="date" name="unavailable_date" min="<?=date('Y-m-d')?>" value="<?=e($blockError ? $date : '')?>" autofocus required></label>
+        <label>From (optional)<input type="time" name="start_time" value="<?=e($blockError ? $start : '')?>"></label>
+        <label>To (optional)<input type="time" name="end_time" value="<?=e($blockError ? $end : '')?>"></label>
+        <label class="full">Reason<input name="reason" maxlength="255" value="<?=e($blockError ? $reason : '')?>"></label>
+        <div class="full modal-actions">
+          <a class="btn secondary" href="<?=e($scheduleUrl)?>" data-close-entry-dialog>Cancel</a>
+          <button type="submit">Block time</button>
+        </div>
+      </form>
+    </dialog>
+  <?php endif ?>
+</div>
+<?php page_footer();

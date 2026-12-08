@@ -126,7 +126,7 @@ page_header('Patient Management','patients');
       <h1>Every smile has a story<span>.</span></h1>
       <p>Find patient details and keep their records up to date.</p>
     </div>
-    <a class="dashboard-action" href="<?=e(url('appointments.php#patient-intake'))?>">Add patient with appointment <span aria-hidden="true">↗</span></a>
+    <a class="dashboard-action" href="<?=e(url('appointments.php?form=patient'))?>">Add patient with appointment <span aria-hidden="true">↗</span></a>
   </div>
   <?php if (!$edit && $errors): ?><div class="alert error" role="alert"><?=e(implode(' ', $errors))?></div><?php endif ?>
 
@@ -152,10 +152,10 @@ page_header('Patient Management','patients');
               <td><div class="actions">
                 <?php if ($demo): ?>
                   <button type="button" class="btn secondary sm" disabled>Profile</button>
-                  <button type="button" class="btn secondary sm" disabled>Edit</button>
+                  <button type="button" class="btn warning sm" disabled>Edit</button>
                 <?php else: ?>
                   <a class="btn secondary sm" aria-haspopup="dialog" href="<?=e($patientUrl(['view' => $p['id']]))?>">Profile</a>
-                  <a class="btn secondary sm" aria-haspopup="dialog" href="<?=e($patientUrl(['edit' => $p['id']]))?>">Edit</a>
+                  <a class="btn warning sm" aria-haspopup="dialog" href="<?=e($patientUrl(['edit' => $p['id']]))?>">Edit</a>
                     <form method="post" action="<?=e($patientUrl())?>">
                       <?=csrf_field()?>
                       <input type="hidden" name="action" value="remove">
@@ -221,7 +221,7 @@ page_header('Patient Management','patients');
       </div>
       <div class="modal-actions">
         <a class="btn secondary" href="<?=e($closeUrl)?>">Close</a>
-        <a class="btn" href="<?=e($patientUrl(['edit' => $profile['id']]))?>">Edit patient</a>
+        <a class="btn warning" href="<?=e($patientUrl(['edit' => $profile['id']]))?>">Edit patient</a>
       </div>
     </dialog>
   <?php endif ?>

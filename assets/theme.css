@@ -170,8 +170,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .btn:active, button:active { transform: translateY(0) scale(.98); }
 .btn.secondary { background: #eef4f5; color: #23465c; box-shadow: none; }
 .btn.secondary:hover { background: #dfeaec; color: #17364a; }
+.btn.warning { background: #fff0be; color: #6c4906; box-shadow: none; }
+.btn.warning:hover { background: #ffe59a; }
 .btn.danger { background: var(--error-bg); color: var(--error); box-shadow: none; }
 .btn.danger:hover { background: #f9d9dd; color: #962734; }
+.admin-page .btn:disabled { opacity: .55; transform: none; box-shadow: none; }
 .btn.sm { min-height: 32px; padding: 6px 10px; }
 button.is-loading { position: relative; color: transparent !important; pointer-events: none; }
 button.is-loading::after { content: ""; position: absolute; width: 16px; height: 16px; inset: 50% auto auto 50%; margin: -8px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .65s linear infinite; }
@@ -350,8 +353,8 @@ tbody tr:hover { background: #f6fbfa; }
 .logout-dialog h2 { margin: 0; color: var(--primary); font: 600 24px/1.25 var(--display); }
 .logout-dialog p { margin: 10px 0 20px; color: var(--text-muted); }
 
-.admin-page:has(.patient-dialog[open]) { overflow: hidden; }
-.patient-dialog {
+.admin-page:has(:is(.patient-dialog, .entry-dialog)[open]) { overflow: hidden; }
+:is(.patient-dialog, .entry-dialog) {
   position: fixed;
   inset: 0;
   width: min(640px, calc(100% - 32px));
@@ -365,11 +368,20 @@ tbody tr:hover { background: #f6fbfa; }
   color: var(--text);
   box-shadow: var(--shadow-3);
 }
-.patient-dialog::backdrop { background: rgba(24, 63, 59, .45); }
-.patient-dialog .modal-header { align-items: center; }
-.patient-dialog .modal-header h2 { color: var(--primary); font: 600 25px/1.25 var(--display); }
-.patient-dialog .modal-close { text-decoration: none; font-size: 22px; }
-.patient-dialog .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+:is(.patient-dialog, .entry-dialog)::backdrop { background: rgba(24, 63, 59, .45); }
+:is(.patient-dialog, .entry-dialog) .modal-header { align-items: center; }
+:is(.patient-dialog, .entry-dialog) .modal-header h2 { color: var(--primary); font: 600 25px/1.25 var(--display); }
+:is(.patient-dialog, .entry-dialog) .modal-close { text-decoration: none; font-size: 22px; }
+:is(.patient-dialog, .entry-dialog) .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.entry-dialog { width: min(540px, calc(100% - 32px)); }
+.entry-dialog .form-grid { gap: 10px 14px; }
+.entry-dialog textarea { min-height: 60px; }
+.entry-dialog.appointment-dialog { width: min(760px, calc(100% - 32px)); }
+.appointment-dialog > .form-grid { grid-template-columns: minmax(0, 1fr); }
+.appointment-dialog .form-grid > label { min-width: 0; gap: 4px; }
+.appointment-patient-picker { display: grid; gap: 8px 14px; align-items: end; }
+.appointment-patient-picker label { min-width: 0; gap: 4px; }
+.appointment-patient-picker button { justify-self: start; }
 .patient-profile-dialog { width: min(820px, calc(100% - 32px)); }
 .patient-profile-dialog h3 { margin: 24px 0 12px; }
 .patient-profile-dialog .modal-actions { margin-top: 16px; }
@@ -604,22 +616,6 @@ tbody tr:hover { background: #f6fbfa; }
 .appointments-create-intro h2 { max-width: 300px; font-size: clamp(28px, 2.5vw, 36px); }
 .appointments-create-intro > p:last-child { max-width: 300px; font-size: 13px; }
 .appointments-form { align-content: start; }
-#create-request {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  max-width: 960px;
-  margin-inline: auto;
-  padding: clamp(14px, 2.5vw, 26px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.admin-page #create-request .appointments-create-intro h2 {
-  max-width: none;
-  font-size: clamp(24px, 2.1vw, 30px);
-}
-#create-request .appointments-create-intro > p:last-child { max-width: none; margin-top: 4px; }
-#create-request .form-grid { gap: 10px 14px; }
-#create-request .form-grid > label { min-width: 0; gap: 4px; }
 #create-request #patient-intake {
   min-width: 0;
   padding: 10px 12px 12px;
@@ -628,14 +624,11 @@ tbody tr:hover { background: #f6fbfa; }
   border-radius: var(--radius-sm);
 }
 #create-request #patient-intake legend { padding-inline: 6px; font-weight: 700; }
-#create-request textarea { min-height: 60px; }
 #create-request #dentist-availability:empty { position: absolute; }
 @media (min-width: 561px) {
-  #create-request .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appointment-patient-picker { grid-template-columns: minmax(0, 1fr) auto; }
+  .appointment-dialog > .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #create-request #patient-intake .full { grid-column: auto; }
-}
-@media (min-width: 1100px) {
-  #create-request #patient-intake .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .appointments-form input, .appointments-form select, .appointments-form textarea { background: #fff; }
 @media (max-width: 1100px) { .appointments-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .appointments-filter-actions { grid-column: 1 / -1; } }
@@ -711,13 +704,11 @@ button:disabled { cursor: not-allowed; }
 .services-page .records-list .actions .btn { min-height: 32px; padding: 6px 9px; white-space: nowrap; }
 .services-page .records-list .actions .btn svg { width: 14px; height: 14px; }
 .services-page .records-list td:last-child { width: 1%; }
-.services-page .service-create { margin-top: 0; }
 .services-page .records-list > h2 { margin-bottom: 20px; }
 .patients-page .records-layout { grid-template-columns: minmax(0, 1fr); }
 .patients-page .patient-create { margin-top: 0; }
 
 .schedule-layout { gap: 42px; }
-.schedule-layout .schedule-create { margin-top: 24px; }
 .settings-page .settings-layout { display: block; padding: 0; background: transparent; border-top: 1px solid var(--border-strong); }
 .settings-page .settings-form { max-width: none; }
 .settings-group { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(0, 1.5fr); gap: clamp(24px, 5vw, 70px); padding: 28px 0; border-bottom: 1px solid var(--border); }
@@ -736,6 +727,42 @@ button:disabled { cursor: not-allowed; }
 .admin-page th { font-size: 11px; }
 .admin-page :is(.dashboard-stat small, .dashboard-status-chart span) { font-size: 12px; }
 @media (max-width: 560px) { .admin-page :is(.dashboard-panel-head h2, .appointments-section-heading h2, .records-list h2, .records-profile h2, .settings-group h2) { font-size: 21px; } }
+
+.admin-page .compact-entry {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 960px;
+  margin-inline: auto;
+  padding: clamp(14px, 2.5vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.admin-page .compact-entry .appointments-create-intro h2 {
+  max-width: none;
+  font-size: clamp(24px, 2.1vw, 30px);
+}
+.compact-entry .appointments-create-intro > p:last-child { max-width: none; margin-top: 4px; }
+.compact-entry .form-grid { gap: 10px 14px; }
+.compact-entry .form-grid > label { min-width: 0; gap: 4px; }
+.compact-entry textarea { min-height: 60px; }
+.admin-page .compact-entry.admin-create { max-width: 720px; }
+.admin-page .settings-page .settings-layout.compact-entry { background: #e8f0e7; }
+.compact-entry .settings-group {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+}
+.compact-entry .settings-group:first-child { padding-top: 0; }
+.compact-entry .settings-group p { max-width: none; margin-top: 3px; }
+.compact-entry .settings-group .form-grid { max-width: none; }
+.compact-entry .settings-actions { padding-top: 14px; }
+@media (min-width: 561px) {
+  .compact-entry .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  #create-request #patient-intake .form-grid,
+  .compact-entry .settings-group:first-child .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 .admin-page :is(.table-wrap, .appointments-table-wrap, .dashboard-table-wrap) {
   max-width: 100%;

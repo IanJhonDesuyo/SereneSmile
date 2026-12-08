@@ -6,21 +6,31 @@
   const dentist = form.elements.dentist_id;
   const patient = form.elements.patient_id;
   const intake = document.getElementById('patient-intake');
+  const newPatient = document.getElementById('appointment-new-patient');
   const submit = form.querySelector('button[type="submit"]');
   const status = document.getElementById('dentist-availability');
   let request;
+  let existingPatient = '';
 
   function toggleIntake() {
     const isNew = patient.value === 'new';
+    if (!isNew) existingPatient = patient.value;
     intake.hidden = !isNew;
     intake.disabled = !isNew;
-  }
-  if (window.location.hash === '#patient-intake' && !patient.value) {
-    patient.value = 'new';
+    newPatient?.setAttribute('aria-expanded', String(isNew));
+    if (newPatient) newPatient.textContent = isNew ? 'Use existing patient' : 'Add new patient';
   }
   patient.addEventListener('change', toggleIntake);
+  newPatient?.addEventListener('click', () => {
+    patient.value = patient.value === 'new' ? existingPatient : 'new';
+    toggleIntake();
+    if (patient.value === 'new') {
+      intake.querySelector('[name="first_name"]')?.focus();
+    } else {
+      patient.focus();
+    }
+  });
   toggleIntake();
-  if (window.location.hash === '#patient-intake' && !intake.hidden) intake.scrollIntoView();
 
   function reset(message, state) {
     dentist.dataset.availability = state;

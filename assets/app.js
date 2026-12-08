@@ -28,6 +28,29 @@
       window.location.assign(patientDialog.dataset.closeUrl);
     });
   }
+  document.querySelectorAll('dialog.entry-dialog').forEach((dialog) => {
+    if (typeof dialog.showModal !== 'function') return;
+    if (dialog.open) {
+      dialog.removeAttribute('open');
+      dialog.showModal();
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        window.location.assign(dialog.querySelector('[data-close-entry-dialog]').href);
+      });
+    } else {
+      const trigger = document.querySelector(`[data-open-entry-dialog][aria-controls="${dialog.id}"]`);
+      trigger?.addEventListener('click', (event) => {
+        event.preventDefault();
+        dialog.showModal();
+      });
+      dialog.querySelectorAll('[data-close-entry-dialog]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          dialog.close();
+        });
+      });
+    }
+  });
   document.querySelector('[aria-controls="logout-dialog"]')?.addEventListener('click', () => {
     logoutDialog?.showModal();
   });

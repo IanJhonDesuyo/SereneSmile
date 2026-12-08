@@ -10,15 +10,15 @@ page_header('Settings','settings');
   <?php if ($demo): ?><div class="dashboard-demo-notice"><span><strong>Sample data preview</strong> — Changes are disabled.</span><a href="<?=e(url('settings.php'))?>">Exit preview</a></div><?php endif ?>
   <div class="records-intro"><div><p class="appointments-kicker">Your account</p><h1>Account settings<span>.</span></h1><p>Manage your administrator details and sign-in information.</p></div><?php if (!$demo): ?><a class="dashboard-action" href="<?=e(url('register.php'))?>">Add administrator <span aria-hidden="true">↗</span></a><?php else: ?><button class="records-add" type="button" disabled>Add administrator <span aria-hidden="true">↗</span></button><?php endif ?></div>
   <?php if(!empty($errors)):?><div class="alert error" role="alert"><?=e(implode(' ',$errors))?></div><?php endif?>
-  <section class="settings-layout" aria-label="Administrator account">
+  <section class="settings-layout compact-entry" aria-label="Administrator account">
     <form method="post" class="settings-form"><?=csrf_field()?>
       <div class="settings-group"><div><h2>Profile</h2><p>Your name and contact details.</p></div><div class="form-grid">
       <label>Username<input disabled value="<?=e($admin['username'])?>"></label><label>Full name<input name="full_name" required value="<?=e($admin['full_name'])?>"></label>
-      <label class="full">Email<input type="email" name="email" required value="<?=e($admin['email'])?>"></label>
+      <label>Email<input type="email" name="email" required value="<?=e($admin['email'])?>"></label>
       </div></div>
       <div class="settings-group"><div><h2>Security</h2><p>Enter your current password to save changes.</p></div><div class="form-grid">
-      <label class="full">Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
-      <label class="full">New password <small>Leave blank to keep current password</small><input type="password" name="new_password" minlength="12" autocomplete="new-password"></label>
+      <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
+      <label>New password (optional)<input type="password" name="new_password" minlength="12" autocomplete="new-password"></label>
       </div></div>
       <div class="settings-actions"><button type="submit" <?=$demo ? 'disabled' : ''?>>Save settings</button></div>
     </form>

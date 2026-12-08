@@ -8,6 +8,89 @@ if ($demo) { $edit = null; $services = [
  ['id'=>0,'name'=>'Tooth filling','description'=>'Restorative treatment','price'=>1800,'duration_minutes'=>60,'is_active'=>1],
  ['id'=>0,'name'=>'Teeth whitening','description'=>'Professional whitening','price'=>5000,'duration_minutes'=>90,'is_active'=>0]
 ]; }
+$serviceDialogOpen = $edit || !empty($errors) || ($_GET['add'] ?? '') === '1';
+$serviceValues = $edit ?: [];
+if (!empty($errors)) {
+    $serviceValues = [
+        'name' => $name, 'price' => $price, 'duration_minutes' => $duration, 'description' => $desc,
+    ];
+}
 page_header('Dental Services','services');
 ?>
-<div class="records-page services-page"><?php if ($demo): ?><div class="dashboard-demo-notice"><span><strong>Sample data preview</strong> — Changes are disabled.</span><a href="<?=e(url('services.php'))?>">Exit preview</a></div><?php endif ?><div class="records-intro"><div><p class="appointments-kicker">Care and pricing</p><h1>Dental services<span>.</span></h1><p>Keep services, prices, and durations up to date.</p></div><a class="dashboard-action" href="#service-form">Add service <span aria-hidden="true">↗</span></a></div><?php if(!empty($errors)):?><div class="alert error"><?=e(implode(' ',$errors))?></div><?php endif?><div class="records-layout"><section class="records-list"><h2>Services and pricing</h2><div class="table-wrap"><table><thead><tr><th>Service</th><th>Price</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead><tbody><?php foreach($services as $s):?><tr><td><strong><?=e($s['name'])?></strong><br><small><?=e($s['description'])?></small></td><td>₱<?=number_format((float)$s['price'],2)?></td><td><?=$s['duration_minutes']?> min</td><td><span class="badge <?=$s['is_active']?'approved':'cancelled'?>"><?=$s['is_active']?'Active':'Inactive'?></span></td><td><div class="actions"><?php if ($demo): ?><button type="button" class="btn secondary sm" disabled>Edit</button><?php else: ?><a class="btn secondary sm" href="?edit=<?=$s['id']?>">Edit</a><?php endif ?><form method="post"><?=csrf_field()?><input type="hidden" name="id" value="<?=$s['id']?>"><input type="hidden" name="action" value="toggle"><button class="btn secondary sm" <?=$demo ? 'disabled' : ''?>><?=$s['is_active']?'Disable':'Enable'?></button></form><form method="post"><?=csrf_field()?><input type="hidden" name="id" value="<?=$s['id']?>"><input type="hidden" name="action" value="delete"><button class="btn danger sm" <?=$demo ? 'disabled' : ''?> data-confirm="Remove this unused service?">Remove</button></form></div></td></tr><?php endforeach?><?php if(!$services):?><tr><td colspan="5" class="empty">No services configured.</td></tr><?php endif?></tbody></table></div></section><section class="appointments-create service-create" id="service-form"><div class="appointments-create-intro"><p class="appointments-kicker">Care and pricing</p><h2><?=$edit ? 'Edit a' : 'Add a'?> <span>service.</span></h2><p>Set the price, duration, and details for the care you offer.</p></div><form method="post" class="form-grid appointments-form"><?=csrf_field()?><input type="hidden" name="id" value="<?=e((string)($edit['id']??''))?>"><label class="full">Service name<input name="name" required value="<?=e($edit['name']??'')?>"></label><label>Price (PHP)<input type="number" min="0" step="0.01" name="price" required value="<?=e((string)($edit['price']??''))?>"></label><label>Duration (minutes)<input type="number" min="5" step="5" name="duration_minutes" required value="<?=e((string)($edit['duration_minutes']??60))?>"></label><label class="full">Description<textarea name="description" rows="4"><?=e($edit['description']??'')?></textarea></label><div class="full"><button <?=$demo ? 'disabled' : ''?>>Save service</button></div></form></section></div></div><?php page_footer();
+<div class="records-page services-page">
+  <?php if ($demo): ?>
+    <div class="dashboard-demo-notice"><span><strong>Sample data preview</strong> — Changes are disabled.</span><a href="<?=e(url('services.php'))?>">Exit preview</a></div>
+  <?php endif ?>
+  <div class="records-intro">
+    <div>
+      <p class="appointments-kicker">Care and pricing</p>
+      <h1>Dental services<span>.</span></h1>
+      <p>Keep services, prices, and durations up to date.</p>
+    </div>
+    <?php if (!$demo): ?>
+      <a class="dashboard-action" href="<?=e(url('services.php?add=1'))?>" aria-haspopup="dialog" aria-controls="service-dialog" data-open-entry-dialog>Add service <span aria-hidden="true">↗</span></a>
+    <?php endif ?>
+  </div>
+
+  <section class="records-list">
+    <h2>Services and pricing</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Service</th><th>Price</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        <?php foreach ($services as $s): ?>
+          <tr>
+            <td><strong><?=e($s['name'])?></strong><br><small><?=e($s['description'])?></small></td>
+            <td>₱<?=number_format((float)$s['price'],2)?></td>
+            <td><?=$s['duration_minutes']?> min</td>
+            <td><span class="badge <?=$s['is_active']?'approved':'cancelled'?>"><?=$s['is_active']?'Active':'Inactive'?></span></td>
+            <td><div class="actions">
+              <?php if ($demo): ?>
+                <button type="button" class="btn warning sm" disabled>Edit</button>
+              <?php else: ?>
+                <a class="btn warning sm" href="?edit=<?=$s['id']?>" aria-haspopup="dialog" aria-controls="service-dialog">Edit</a>
+              <?php endif ?>
+              <form method="post">
+                <?=csrf_field()?>
+                <input type="hidden" name="id" value="<?=$s['id']?>">
+                <input type="hidden" name="action" value="toggle">
+                <button class="btn sm<?=$s['is_active'] ? ' danger' : ''?>" <?=$demo ? 'disabled' : ''?>><?=$s['is_active']?'Disable':'Enable'?></button>
+              </form>
+              <form method="post">
+                <?=csrf_field()?>
+                <input type="hidden" name="id" value="<?=$s['id']?>">
+                <input type="hidden" name="action" value="delete">
+                <button class="btn danger sm" <?=$demo ? 'disabled' : ''?> data-confirm="Remove this unused service?">Remove</button>
+              </form>
+            </div></td>
+          </tr>
+        <?php endforeach ?>
+        <?php if (!$services): ?><tr><td colspan="5" class="empty">No services configured.</td></tr><?php endif ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <?php if (!$demo): ?>
+    <dialog id="service-dialog" class="entry-dialog" aria-labelledby="service-dialog-title" <?=$serviceDialogOpen ? 'open' : ''?>>
+      <div class="modal-header">
+        <h2 id="service-dialog-title"><?=$edit ? 'Edit service' : 'Add service'?></h2>
+        <a class="modal-close" href="<?=e(url('services.php'))?>" aria-label="Close service form" data-close-entry-dialog>×</a>
+      </div>
+      <form method="post" action="<?=e(url('services.php'))?>" class="form-grid">
+        <?=csrf_field()?>
+        <input type="hidden" name="id" value="<?=e((string)($edit['id'] ?? ''))?>">
+        <?php if (!empty($errors)): ?><div class="full alert error" role="alert"><?=e(implode(' ', $errors))?></div><?php endif ?>
+        <label class="full">Service name<input name="name" required autofocus value="<?=e($serviceValues['name'] ?? '')?>"></label>
+        <label>Price (PHP)<input type="number" min="0" step="0.01" name="price" required value="<?=e((string)($serviceValues['price'] ?? ''))?>"></label>
+        <label>Duration (minutes)<input type="number" min="5" step="5" name="duration_minutes" required value="<?=e((string)($serviceValues['duration_minutes'] ?? 60))?>"></label>
+        <label class="full">Description<textarea name="description" rows="2"><?=e($serviceValues['description'] ?? '')?></textarea></label>
+        <div class="full modal-actions">
+          <a class="btn secondary" href="<?=e(url('services.php'))?>" data-close-entry-dialog>Cancel</a>
+          <button type="submit">Save service</button>
+        </div>
+      </form>
+    </dialog>
+  <?php endif ?>
+</div>
+<?php page_footer();

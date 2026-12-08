@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 page_header('Add Administrator', 'settings');
 ?>
-<section class="card" style="max-width:720px">
+<section class="card compact-entry admin-create">
     <p>New administrators can manage patient records, appointments, and clinic settings.</p>
     <?php if ($error !== ''): ?>
         <div class="alert error"><?=e($error)?></div>

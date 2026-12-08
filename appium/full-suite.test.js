@@ -94,8 +94,8 @@ async function patients(driver) {
     console.log('SKIP TC-05 to TC-07: An available dentist and active service are required');
     return;
   }
-  let { form, patient } = booking;
-  await patient.selectByAttribute('value', 'new');
+  let { form } = booking;
+  await form.$('#appointment-new-patient').click();
   await shown(driver, '#patient-intake');
   await form.$('input[name="first_name"]').setValue(testData.patient.first);
   await form.$('input[name="last_name"]').setValue(testData.patient.last);
@@ -160,7 +160,8 @@ async function dentists(driver) {
 async function services(driver) {
   console.log('TC-12 Create service');
   await open(driver, 'services.php', 'Dental Services');
-  const form = await shown(driver, 'form.form-grid');
+  await driver.$('[data-open-entry-dialog][aria-controls="service-dialog"]').click();
+  const form = await shown(driver, '#service-dialog form.form-grid');
   await form.$('input[name="name"]').setValue(testData.service.name);
   await form.$('input[name="price"]').setValue('750');
   await form.$('input[name="duration_minutes"]').setValue('45');
@@ -181,7 +182,8 @@ async function services(driver) {
 
 async function prepareAppointment(driver) {
   await open(driver, 'appointments.php', 'Appointment Management');
-  const form = await shown(driver, 'form.form-grid');
+  await driver.$('[data-open-entry-dialog][aria-controls="create-request"]').click();
+  const form = await shown(driver, '#create-request form');
   const patient = await form.$('select[name="patient_id"]');
   const dentist = await form.$('select[name="dentist_id"]');
   const service = await form.$('select[name="service_id"]');

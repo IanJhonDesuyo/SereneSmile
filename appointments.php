@@ -20,7 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_dentists'])) 
 
 $selectedDate = $_SERVER['REQUEST_METHOD'] === 'POST' ? post_string('appointment_date', 10) : '';
 $selectedDentist = $_SERVER['REQUEST_METHOD'] === 'POST' ? (int)($_POST['dentist_id'] ?? 0) : 0;
+$requestedForm = $_GET['form'] ?? '';
 $patientChoice = is_string($_POST['patient_id'] ?? null) ? $_POST['patient_id'] : '';
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && $requestedForm === 'patient') $patientChoice = 'new';
 $patientDetails = $patientChoice === 'new' ? patient_details_from_post() : [];
 $allowed=['Pending','Approved','Rejected','Completed','Cancelled'];
 if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();$action=$_POST['action']??'';
@@ -142,8 +144,12 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
 ?>
 <div class="appointments-page">
   <?php if ($demo): ?><div class="dashboard-demo-notice"><span><strong>Sample data preview</strong> — Appointment actions are disabled in this preview.</span><a href="<?=e(url('appointments.php'))?>">Exit preview</a></div><?php endif ?>
-  <div class="appointments-intro"><div><p class="appointments-kicker">Care, organized</p><h1>Appointments at a glance<span>.</span></h1><p>Review requests, manage visits, and keep the day moving.</p></div><a class="dashboard-action" href="#create-request">New appointment <span aria-hidden="true">↗</span></a></div>
-  <?php if(!empty($errors)):?><div class="alert error" role="alert"><?=e(implode(' ',$errors))?></div><?php endif?>
+  <div class="appointments-intro">
+    <div><p class="appointments-kicker">Care, organized</p><h1>Appointments at a glance<span>.</span></h1><p>Review requests, manage visits, and keep the day moving.</p></div>
+    <?php if (!$demo): ?>
+      <a class="dashboard-action" href="<?=e(url('appointments.php?form=new'))?>" aria-haspopup="dialog" aria-controls="create-request" data-open-entry-dialog>New appointment <span aria-hidden="true">↗</span></a>
+    <?php endif ?>
+  </div>
   <section class="appointments-section" aria-labelledby="appointments-list-title">
     <div class="appointments-section-heading"><div><p class="appointments-kicker">Your appointment list</p><h2 id="appointments-list-title">All appointments <span class="appointments-result-count"><?=number_format(count($appointments))?></span></h2></div><p>Find a visit or review its status.</p></div>
     <form class="appointments-filters" method="get">
@@ -159,14 +165,19 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
     <?php if(!$appointments):?><tr><td colspan="5" class="appointments-empty"><i data-lucide="calendar-days" aria-hidden="true"></i><strong>No appointments found</strong><span>Try adjusting your filters or create a new request.</span></td></tr><?php endif?>
     </tbody></table></div>
   </section>
-  <section class="appointments-create" id="create-request" aria-labelledby="create-title">
-    <div class="appointments-create-intro">
-      <h2 id="create-title">New <span>appointment</span></h2>
-      <p>Select an existing patient or enter details for a new one.</p>
+  <?php if (!$demo): ?>
+  <dialog class="entry-dialog appointment-dialog" id="create-request" aria-labelledby="create-title" <?=!empty($errors) || in_array($requestedForm, ['new', 'patient'], true) ? 'open' : ''?>>
+    <div class="modal-header">
+      <h2 id="create-title">New appointment</h2>
+      <a class="modal-close" href="<?=e(url('appointments.php'))?>" aria-label="Close appointment form" data-close-entry-dialog>×</a>
     </div>
-    <?php if ($demo): ?><p class="appointments-preview-form">Exit the preview to create an appointment with your clinic records.</p><?php else: ?><form method="post" class="form-grid appointments-form"><?=csrf_field()?><input type="hidden" name="action" value="create">
-      <label class="full">Patient
-        <select name="patient_id" required aria-controls="patient-intake">
+    <form method="post" action="<?=e(url('appointments.php'))?>" class="form-grid appointments-form">
+      <?=csrf_field()?>
+      <input type="hidden" name="action" value="create">
+      <?php if (!empty($errors)): ?><div class="full alert error" role="alert"><?=e(implode(' ', $errors))?></div><?php endif ?>
+      <div class="full appointment-patient-picker">
+      <label>Patient
+        <select name="patient_id" required aria-controls="patient-intake" <?=$patientChoice === 'new' ? '' : 'autofocus'?>>
           <option value="">Select patient</option>
           <option value="new" <?=$patientChoice === 'new' ? 'selected' : ''?>>New patient — enter personal information</option>
           <?php foreach ($patients as $p): ?>
@@ -174,6 +185,10 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
           <?php endforeach ?>
         </select>
       </label>
+        <button type="button" class="btn secondary" id="appointment-new-patient" aria-controls="patient-intake" aria-expanded="<?=$patientChoice === 'new' ? 'true' : 'false'?>">
+          <?=$patientChoice === 'new' ? 'Use existing patient' : 'Add new patient'?>
+        </button>
+      </div>
       <fieldset class="full" id="patient-intake" <?=$patientChoice === 'new' ? '' : 'hidden disabled'?>>
         <legend>Patient information</legend>
         <div class="form-grid"><?php render_patient_fields($patientDetails); ?></div>
@@ -188,9 +203,13 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
       <label>Service<select name="service_id" required><option value="">Select service</option><?php foreach($services as $s):?><option value="<?=$s['id']?>" <?=((string)$s['id']===($_POST['service_id']??''))?'selected':''?>><?=e($s['name'])?> — ₱<?=number_format((float)$s['price'],2)?></option><?php endforeach?></select></label>
       <label>Start time<input type="time" name="start_time" value="<?=e($_POST['start_time']??'')?>" required></label>
       <label class="full">Notes (optional)<textarea name="notes" rows="2"><?=e($_POST['notes']??'')?></textarea></label>
-      <div class="full"><button type="submit" disabled>Create pending request</button></div>
-    </form><?php endif ?>
-  </section>
+      <div class="full modal-actions">
+        <a class="btn secondary" href="<?=e(url('appointments.php'))?>" data-close-entry-dialog>Cancel</a>
+        <button type="submit" disabled>Create pending request</button>
+      </div>
+    </form>
+  </dialog>
+  <?php endif ?>
 </div>
 <?php if (!$demo): ?>
 <script src="<?=e(url('assets/appointment-availability.js?v='.filemtime(__DIR__.'/assets/appointment-availability.js')))?>" defer></script>
