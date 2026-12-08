@@ -3,12 +3,10 @@
   if (!form) return;
 
   const date = form.elements.appointment_date;
-  const dentist = form.elements.dentist_id;
   const patient = form.elements.patient_id;
   const intake = document.getElementById('patient-intake');
   const newPatient = document.getElementById('appointment-new-patient');
   const submit = form.querySelector('button[type="submit"]');
-  const status = document.getElementById('dentist-availability');
   const dentistsDate = document.getElementById('appointment-dentists-date');
   const dentistsMessage = document.getElementById('appointment-dentists-message');
   const dentistsList = document.getElementById('appointment-dentists-list');
@@ -36,28 +34,29 @@
   });
   toggleIntake();
 
-  function reset(message, state, panelMessage = message) {
-    dentist.dataset.availability = state;
-    dentist.replaceChildren(new Option(message, ''));
-    dentist.disabled = true;
+  function reset(state, message) {
+    dentistsList.dataset.availability = state;
     submit.disabled = true;
     dentistsList.replaceChildren();
-    dentistsMessage.textContent = panelMessage;
+    dentistsMessage.textContent = message;
   }
+
+  dentistsList.addEventListener('change', () => {
+    submit.disabled = !dentistsList.querySelector('input:checked');
+  });
 
   async function loadDentists(preferredDentist = '') {
     request?.abort();
-    status.textContent = '';
     const hasDate = date.value && date.validity.valid;
     dentistsDate.textContent = hasDate ? dateFormat.format(new Date(date.value)) : '';
     if (!hasDate) {
-      reset('Choose a valid date first', 'idle', 'Choose a date to see available dentists.');
+      reset('idle', 'Choose a date to see available dentists.');
       return;
     }
 
     request = new AbortController();
     const { signal } = request;
-    reset('Checking availability…', 'loading');
+    reset('loading', 'Checking availability…');
     const endpoint = new URL(window.location.href);
     endpoint.search = new URLSearchParams({ available_dentists: date.value });
     endpoint.hash = '';
@@ -70,34 +69,37 @@
       if (signal.aborted) return;
 
       if (available.length === 0) {
-        reset('No dentists available', 'empty', 'No dentists are available on this date.');
-        status.textContent = 'Choose another date.';
+        reset('empty', 'No dentists are available on this date.');
         return;
       }
 
-      dentist.replaceChildren(new Option('Select dentist', ''));
-      const names = [];
-      for (const { id, name } of available) {
-        const displayName = `Dr. ${name}`;
-        dentist.add(new Option(displayName, String(id), false, String(id) === preferredDentist));
+      const choices = available.map(({ id, name }) => {
         const item = document.createElement('li');
-        item.textContent = displayName;
-        names.push(item);
-      }
-      dentistsMessage.textContent = '';
-      dentistsList.replaceChildren(...names);
-      dentist.disabled = false;
-      dentist.dataset.availability = 'ready';
-      submit.disabled = false;
+        const label = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'dentist_id';
+        radio.value = String(id);
+        radio.checked = radio.value === preferredDentist;
+        radio.required = true;
+        const displayName = document.createElement('span');
+        displayName.textContent = `Dr. ${name}`;
+        label.append(radio, displayName);
+        item.append(label);
+        return item;
+      });
+      dentistsList.replaceChildren(...choices);
+      dentistsList.dataset.availability = 'ready';
+      dentistsMessage.textContent = 'Select a dentist below.';
+      submit.disabled = !dentistsList.querySelector('input:checked');
     } catch {
       if (signal.aborted) return;
-      reset('Availability unavailable', 'error', 'Could not load dentists. Try selecting the date again.');
-      status.textContent = 'Could not load dentists. Choose another date or refresh the page.';
+      reset('error', 'Could not load dentists. Try selecting the date again.');
     }
   }
 
   date.addEventListener('change', () => loadDentists());
-  loadDentists(dentist.dataset.selected);
+  loadDentists(dentistsList.dataset.selected);
   initCalendar(date);
 
   function initCalendar(input) {
@@ -155,7 +157,7 @@
             input.value = value;
             input.dispatchEvent(new Event('change', { bubbles: true }));
           } else {
-            loadDentists(dentist.value);
+            loadDentists(dentistsList.querySelector('input:checked')?.value);
           }
         });
         dayButtons.set(value, cell);
@@ -231,5 +233,6 @@
     updateLabel();
     input.hidden = true;
     toggle.hidden = false;
+    if (input.value && input.validity.valid) toggle.click();
   }
 })();

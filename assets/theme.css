@@ -659,7 +659,20 @@ tbody tr:hover { background: #f6fbfa; }
 .appointment-dentists-date, .appointment-dentists-message { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
 .appointment-dentists :is(p, ul):empty { display: none; }
 .appointment-dentists ul { max-height: 216px; overflow-y: auto; margin: 10px 0 0; padding: 0; list-style: none; }
-.appointment-dentists li { padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.appointment-dentists li + li { margin-top: 4px; }
+.appointment-dentists li label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.appointment-dentists li label:hover, .appointment-dentists li label:has(:checked) { background: var(--primary-soft); border-color: var(--primary); }
+.appointment-dentists li input[type="radio"] { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--primary); }
 @media (max-width: 560px) { .appointment-calendar-layout { grid-template-columns: minmax(0, 1fr); } }
 .appointment-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--primary); }
 .appointments-form .appointment-calendar-header button {

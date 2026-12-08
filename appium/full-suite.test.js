@@ -185,21 +185,23 @@ async function prepareAppointment(driver) {
   await driver.$('[data-open-entry-dialog][aria-controls="create-request"]').click();
   const form = await shown(driver, '#create-request form');
   const patient = await form.$('select[name="patient_id"]');
-  const dentist = await form.$('select[name="dentist_id"]');
+  const dentists = await form.$('#appointment-dentists-list');
   const service = await form.$('select[name="service_id"]');
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const date = await form.$('input[name="appointment_date"]');
+  await form.$('#appointment-calendar-toggle').click();
   await driver.execute((input, value) => {
     input.value = value;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }, date, tomorrow);
-  await driver.waitUntil(async () => ['ready', 'empty', 'error'].includes(await dentist.getAttribute('data-availability')), {
+  await driver.waitUntil(async () => ['ready', 'empty', 'error'].includes(await dentists.getAttribute('data-availability')), {
     timeout: 15000,
     timeoutMsg: 'Dentist availability did not finish loading'
   });
-  assert((await dentist.getAttribute('data-availability')) !== 'error', 'Dentist availability could not be loaded');
-  if ((await dentist.$$('option')).length < 2 || (await service.$$('option')).length < 2) return null;
-  await dentist.selectByIndex(1);
+  assert((await dentists.getAttribute('data-availability')) !== 'error', 'Dentist availability could not be loaded');
+  const options = await dentists.$$('label');
+  if (!options.length || (await service.$$('option')).length < 2) return null;
+  await options[0].click();
   await service.selectByIndex(1);
   return { form, patient };
 }

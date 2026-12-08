@@ -209,19 +209,13 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
         <legend>Patient information</legend>
         <div class="form-grid"><?php render_patient_fields($patientDetails); ?></div>
       </fieldset>
-      <div class="appointment-date-picker">
+      <div class="full appointment-date-picker">
         <label for="appointment-date">Date</label>
         <input id="appointment-date" type="date" name="appointment_date" min="<?=e($today)?>" value="<?=e($selectedDate)?>" required>
         <button class="btn secondary" type="button" id="appointment-calendar-toggle" aria-controls="appointment-calendar" aria-expanded="false" hidden>
           <span id="appointment-calendar-value">Choose a date</span><i data-lucide="calendar-days" aria-hidden="true"></i>
         </button>
       </div>
-      <label>Dentist
-        <select name="dentist_id" required disabled data-selected="<?=$selectedDentist?>" aria-describedby="dentist-availability">
-          <option value="">Choose a date first</option>
-        </select>
-        <small id="dentist-availability" role="status"></small>
-      </label>
       <div class="full appointment-calendar-layout" id="appointment-calendar" hidden>
         <div class="appointment-calendar" role="group" aria-labelledby="appointment-calendar-month">
           <div class="appointment-calendar-header">
@@ -236,10 +230,8 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
         <section class="appointment-dentists" aria-labelledby="appointment-dentists-heading">
           <h3 id="appointment-dentists-heading">Available dentists</h3>
           <p class="appointment-dentists-date" id="appointment-dentists-date"></p>
-          <div aria-live="polite">
-            <p class="appointment-dentists-message" id="appointment-dentists-message">Choose a date to see available dentists.</p>
-            <ul id="appointment-dentists-list"></ul>
-          </div>
+          <p class="appointment-dentists-message" id="appointment-dentists-message" role="status">Choose a date to see available dentists.</p>
+          <ul id="appointment-dentists-list" data-selected="<?=$selectedDentist?>"></ul>
         </section>
       </div>
       <label>Service<select name="service_id" required><option value="">Select service</option><?php foreach($services as $s):?><option value="<?=$s['id']?>" <?=((string)$s['id']===($_POST['service_id']??''))?'selected':''?>><?=e($s['name'])?> — ₱<?=number_format((float)$s['price'],2)?></option><?php endforeach?></select></label>
