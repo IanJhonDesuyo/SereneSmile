@@ -4,6 +4,22 @@ require __DIR__.'/includes/appointment_availability.php';
 require __DIR__.'/includes/patient_records.php';
 
 $today = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_month'])) {
+    $month = $_GET['available_month'];
+    header('Content-Type: application/json; charset=utf-8');
+    if (!is_string($month) || !preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $month) || $month < substr($today, 0, 7)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Select a valid appointment month.']);
+        exit;
+    }
+    $first = $month . '-01';
+    $last = (new DateTimeImmutable($first, new DateTimeZone('Asia/Manila')))->format('Y-m-t');
+    session_write_close();
+    $openings = dentist_openings_by_date($pdo, max($first, $today), $last);
+    echo json_encode(array_keys($openings), JSON_THROW_ON_ERROR);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_dentists'])) {
     $date = $_GET['available_dentists'];
     header('Content-Type: application/json; charset=utf-8');
@@ -193,13 +209,29 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
         <legend>Patient information</legend>
         <div class="form-grid"><?php render_patient_fields($patientDetails); ?></div>
       </fieldset>
-      <label>Date<input type="date" name="appointment_date" min="<?=e($today)?>" value="<?=e($selectedDate)?>" required></label>
+      <div class="appointment-date-picker">
+        <label for="appointment-date">Date</label>
+        <input id="appointment-date" type="date" name="appointment_date" min="<?=e($today)?>" value="<?=e($selectedDate)?>" required>
+        <button class="btn secondary" type="button" id="appointment-calendar-toggle" aria-controls="appointment-calendar" aria-expanded="false" hidden>
+          <span id="appointment-calendar-value">Choose a date</span><i data-lucide="calendar-days" aria-hidden="true"></i>
+        </button>
+      </div>
       <label>Dentist
         <select name="dentist_id" required disabled data-selected="<?=$selectedDentist?>" aria-describedby="dentist-availability">
           <option value="">Choose a date first</option>
         </select>
         <small id="dentist-availability" role="status"></small>
       </label>
+      <div class="full appointment-calendar" id="appointment-calendar" role="group" aria-labelledby="appointment-calendar-month" hidden>
+        <div class="appointment-calendar-header">
+          <button type="button" class="btn secondary" id="appointment-calendar-previous" aria-label="Previous month">‹</button>
+          <strong id="appointment-calendar-month" aria-live="polite"></strong>
+          <button type="button" class="btn secondary" id="appointment-calendar-next" aria-label="Next month">›</button>
+        </div>
+        <p class="appointment-calendar-key"><span aria-hidden="true"></span> Available</p>
+        <div class="appointment-calendar-grid" id="appointment-calendar-days"></div>
+        <p id="appointment-calendar-status" role="status"></p>
+      </div>
       <label>Service<select name="service_id" required><option value="">Select service</option><?php foreach($services as $s):?><option value="<?=$s['id']?>" <?=((string)$s['id']===($_POST['service_id']??''))?'selected':''?>><?=e($s['name'])?> — ₱<?=number_format((float)$s['price'],2)?></option><?php endforeach?></select></label>
       <label>Start time<input type="time" name="start_time" value="<?=e($_POST['start_time']??'')?>" required></label>
       <label class="full">Notes (optional)<textarea name="notes" rows="2"><?=e($_POST['notes']??'')?></textarea></label>

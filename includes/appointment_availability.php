@@ -22,43 +22,57 @@ function dentist_has_opening(array $hours, array $busy): bool
 
 function available_dentists(PDO $pdo, string $date): array
 {
-    $day = (int)(new DateTimeImmutable($date, new DateTimeZone('Asia/Manila')))->format('w');
+    return dentist_openings_by_date($pdo, $date, $date)[$date] ?? [];
+}
+
+function dentist_openings_by_date(PDO $pdo, string $firstDate, string $lastDate): array
+{
+    $timezone = new DateTimeZone('Asia/Manila');
+    $first = new DateTimeImmutable($firstDate, $timezone);
+    $last = new DateTimeImmutable($lastDate, $timezone);
     $query = $pdo->prepare(
-        "SELECT d.id, CONCAT(d.first_name, ' ', d.last_name) AS name, s.start_time, s.end_time
+        "SELECT d.id, CONCAT(d.first_name, ' ', d.last_name) AS name, s.day_of_week, s.start_time, s.end_time
          FROM dentists d
          JOIN dentist_schedules s ON s.dentist_id = d.id
-         WHERE d.is_active = 1 AND s.is_active = 1 AND s.day_of_week = ?
+         WHERE d.is_active = 1 AND s.is_active = 1
          ORDER BY d.last_name, d.first_name, d.id"
     );
-    $query->execute([$day]);
-    $dentists = [];
+    $query->execute();
+    $weekly = [];
     foreach ($query->fetchAll() as $shift) {
+        $day = (int)$shift['day_of_week'];
         $id = $shift['id'];
-        $dentists[$id]['name'] = $shift['name'];
-        $dentists[$id]['hours'][] = $shift;
+        $weekly[$day][$id]['name'] = $shift['name'];
+        $weekly[$day][$id]['hours'][] = $shift;
     }
-    if (!$dentists) return [];
+    if (!$weekly) return [];
 
     $query = $pdo->prepare(
-        "SELECT dentist_id, start_time, end_time FROM unavailable_slots WHERE unavailable_date = ?
+        "SELECT unavailable_date AS booking_date, dentist_id, start_time, end_time FROM unavailable_slots
+         WHERE unavailable_date BETWEEN ? AND ?
          UNION ALL
-         SELECT dentist_id, start_time, end_time FROM appointments
-         WHERE appointment_date = ? AND status IN ('Pending', 'Approved')"
+         SELECT appointment_date AS booking_date, dentist_id, start_time, end_time FROM appointments
+         WHERE appointment_date BETWEEN ? AND ? AND status IN ('Pending', 'Approved')"
     );
-    $query->execute([$date, $date]);
+    $query->execute([$firstDate, $lastDate, $firstDate, $lastDate]);
     $clinicBlocks = $dentistBusy = [];
     foreach ($query->fetchAll() as $period) {
+        $date = $period['booking_date'];
         if ($period['dentist_id'] === null) {
-            $clinicBlocks[] = $period;
+            $clinicBlocks[$date][] = $period;
         } else {
-            $dentistBusy[$period['dentist_id']][] = $period;
+            $dentistBusy[$date][$period['dentist_id']][] = $period;
         }
     }
 
     $results = [];
-    foreach ($dentists as $id => $dentist) {
-        if (dentist_has_opening($dentist['hours'], array_merge($clinicBlocks, $dentistBusy[$id] ?? []))) {
-            $results[] = ['id' => (int)$id, 'name' => $dentist['name']];
+    for ($day = $first; $day <= $last; $day = $day->modify('+1 day')) {
+        $date = $day->format('Y-m-d');
+        foreach ($weekly[(int)$day->format('w')] ?? [] as $id => $dentist) {
+            $busy = array_merge($clinicBlocks[$date] ?? [], $dentistBusy[$date][$id] ?? []);
+            if (dentist_has_opening($dentist['hours'], $busy)) {
+                $results[$date][] = ['id' => (int)$id, 'name' => $dentist['name']];
+            }
         }
     }
     return $results;
