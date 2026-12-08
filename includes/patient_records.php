@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const PATIENT_NAME_MAX_LENGTH = 80;
+const PATIENT_NAME_MAX_LENGTH = 30;
 
 // The archive audit event is also the persistent marker for removal from the active list.
 const PATIENT_NOT_ARCHIVED = "NOT EXISTS (
@@ -66,8 +66,8 @@ function lock_active_patient(PDO $pdo, int $patientId): bool
 function render_patient_fields(array $values): void
 {
     ?>
-    <label>First name (max <?=PATIENT_NAME_MAX_LENGTH?> characters)<input name="first_name" maxlength="<?=PATIENT_NAME_MAX_LENGTH?>" required value="<?=e($values['first_name'] ?? '')?>"></label>
-    <label>Last name (max <?=PATIENT_NAME_MAX_LENGTH?> characters)<input name="last_name" maxlength="<?=PATIENT_NAME_MAX_LENGTH?>" required value="<?=e($values['last_name'] ?? '')?>"></label>
+    <label>First name<input name="first_name" maxlength="<?=PATIENT_NAME_MAX_LENGTH?>" required value="<?=e($values['first_name'] ?? '')?>"></label>
+    <label>Last name<input name="last_name" maxlength="<?=PATIENT_NAME_MAX_LENGTH?>" required value="<?=e($values['last_name'] ?? '')?>"></label>
     <label>Email (optional)<input type="email" name="email" maxlength="190" value="<?=e($values['email'] ?? '')?>"></label>
     <label>Phone<input name="phone" maxlength="30" required value="<?=e($values['phone'] ?? '')?>"></label>
     <label>Birth date<input type="date" name="birth_date" value="<?=e($values['birth_date'] ?? '')?>"></label>
