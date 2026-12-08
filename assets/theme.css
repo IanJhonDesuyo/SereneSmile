@@ -632,7 +632,7 @@ tbody tr:hover { background: #f6fbfa; }
 }
 .appointments-form input, .appointments-form select, .appointments-form textarea { background: #fff; }
 .appointment-date-picker { display: grid; align-content: start; gap: 6px; min-width: 0; }
-.appointment-date-picker [hidden], .appointment-calendar[hidden], #appointment-calendar-status:empty { display: none; }
+.appointment-date-picker [hidden], .appointment-calendar-layout[hidden], #appointment-calendar-status:empty { display: none; }
 .appointments-form #appointment-calendar-toggle {
   width: 100%;
   min-height: 42px;
@@ -642,14 +642,25 @@ tbody tr:hover { background: #f6fbfa; }
   background: #fff;
   color: var(--primary);
 }
-.appointment-calendar {
-  width: min(100%, 400px);
+.appointment-calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: start;
+}
+.appointment-calendar, .appointment-dentists {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
 }
+.appointment-dentists h3 { margin: 0; color: var(--primary); font-size: 15px; }
+.appointment-dentists-date, .appointment-dentists-message { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; }
+.appointment-dentists :is(p, ul):empty { display: none; }
+.appointment-dentists ul { max-height: 216px; overflow-y: auto; margin: 10px 0 0; padding: 0; list-style: none; }
+.appointment-dentists li { padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+@media (max-width: 560px) { .appointment-calendar-layout { grid-template-columns: minmax(0, 1fr); } }
 .appointment-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--primary); }
 .appointments-form .appointment-calendar-header button {
   min-width: 34px;

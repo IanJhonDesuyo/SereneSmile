@@ -9,6 +9,10 @@
   const newPatient = document.getElementById('appointment-new-patient');
   const submit = form.querySelector('button[type="submit"]');
   const status = document.getElementById('dentist-availability');
+  const dentistsDate = document.getElementById('appointment-dentists-date');
+  const dentistsMessage = document.getElementById('appointment-dentists-message');
+  const dentistsList = document.getElementById('appointment-dentists-list');
+  const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
   let request;
   let existingPatient = '';
 
@@ -32,18 +36,22 @@
   });
   toggleIntake();
 
-  function reset(message, state) {
+  function reset(message, state, panelMessage = message) {
     dentist.dataset.availability = state;
     dentist.replaceChildren(new Option(message, ''));
     dentist.disabled = true;
     submit.disabled = true;
+    dentistsList.replaceChildren();
+    dentistsMessage.textContent = panelMessage;
   }
 
   async function loadDentists(preferredDentist = '') {
     request?.abort();
     status.textContent = '';
-    if (!date.value || !date.validity.valid) {
-      reset('Choose a valid date first', 'idle');
+    const hasDate = date.value && date.validity.valid;
+    dentistsDate.textContent = hasDate ? dateFormat.format(new Date(date.value)) : '';
+    if (!hasDate) {
+      reset('Choose a valid date first', 'idle', 'Choose a date to see available dentists.');
       return;
     }
 
@@ -62,21 +70,28 @@
       if (signal.aborted) return;
 
       if (available.length === 0) {
-        reset('No dentists available', 'empty');
+        reset('No dentists available', 'empty', 'No dentists are available on this date.');
         status.textContent = 'Choose another date.';
         return;
       }
 
       dentist.replaceChildren(new Option('Select dentist', ''));
+      const names = [];
       for (const { id, name } of available) {
-        dentist.add(new Option(`Dr. ${name}`, String(id), false, String(id) === preferredDentist));
+        const displayName = `Dr. ${name}`;
+        dentist.add(new Option(displayName, String(id), false, String(id) === preferredDentist));
+        const item = document.createElement('li');
+        item.textContent = displayName;
+        names.push(item);
       }
+      dentistsMessage.textContent = '';
+      dentistsList.replaceChildren(...names);
       dentist.disabled = false;
       dentist.dataset.availability = 'ready';
       submit.disabled = false;
     } catch {
       if (signal.aborted) return;
-      reset('Availability unavailable', 'error');
+      reset('Availability unavailable', 'error', 'Could not load dentists. Try selecting the date again.');
       status.textContent = 'Could not load dentists. Choose another date or refresh the page.';
     }
   }
@@ -98,14 +113,17 @@
     const next = document.getElementById('appointment-calendar-next');
     const firstMonth = input.min.slice(0, 7);
     const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-    const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
     const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayButtons = new Map();
     let month;
     let monthRequest;
 
     function updateLabel() {
       label.textContent = input.value ? dateFormat.format(new Date(input.value)) : 'Choose a date';
       toggle.setAttribute('aria-label', 'Appointment date: ' + label.textContent);
+      for (const [value, button] of dayButtons) {
+        button.setAttribute('aria-pressed', String(input.value === value));
+      }
     }
 
     function drawDays(first, available) {
@@ -136,9 +154,11 @@
           if (input.value !== value) {
             input.value = value;
             input.dispatchEvent(new Event('change', { bubbles: true }));
+          } else {
+            loadDentists(dentist.value);
           }
-          closeCalendar();
         });
+        dayButtons.set(value, cell);
         cells.push(cell);
       }
       grid.replaceChildren(...cells);
@@ -157,6 +177,7 @@
       if (document.activeElement === previous && previous.disabled) next.focus();
       if (document.activeElement === next && next.disabled) previous.focus();
       message.textContent = 'Checking availability…';
+      dayButtons.clear();
       grid.replaceChildren();
 
       const endpoint = new URL(window.location.href);
