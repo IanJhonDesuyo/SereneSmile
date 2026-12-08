@@ -633,6 +633,7 @@ tbody tr:hover { background: #f6fbfa; }
 .appointments-form input, .appointments-form select, .appointments-form textarea { background: #fff; }
 .appointment-date-picker { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .appointment-date-picker [hidden], .appointment-calendar-layout[hidden], #appointment-calendar-status:empty { display: none; }
+#appointment-time-status:empty { display: none; }
 .appointments-form #appointment-calendar-toggle {
   width: 100%;
   min-height: 42px;

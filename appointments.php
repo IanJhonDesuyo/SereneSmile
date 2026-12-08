@@ -20,6 +20,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_month'])) {
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_times'])) {
+    $date = $_GET['available_times'];
+    $dentist = filter_input(INPUT_GET, 'dentist_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $service = filter_input(INPUT_GET, 'service_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    header('Content-Type: application/json; charset=utf-8');
+    if (!is_string($date) || !valid_date($date) || $date < $today || !$dentist || !$service) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Select a valid date, dentist and service.']);
+        exit;
+    }
+    session_write_close();
+    echo json_encode(available_appointment_times($pdo, $date, $dentist, $service), JSON_THROW_ON_ERROR);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['available_dentists'])) {
     $date = $_GET['available_dentists'];
     header('Content-Type: application/json; charset=utf-8');
@@ -89,8 +104,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();$action=$_POST['action']??
             if ($q->fetchColumn()) $errors[] = 'The selected time is blocked or unavailable.';
 
             $q = $pdo->prepare(
-                "SELECT 1 FROM appointments WHERE dentist_id=? AND appointment_date=?
-                 AND status IN ('Pending','Approved') AND start_time<? AND end_time>? LIMIT 1"
+                "SELECT id FROM appointments WHERE dentist_id=? AND appointment_date=?
+                 AND status IN ('Pending','Approved') AND start_time<? AND end_time>? LIMIT 1 FOR UPDATE"
             );
             $q->execute([$dentist, $date, $end, $start]);
             if ($q->fetchColumn()) $errors[] = 'That dentist already has an overlapping appointment.';
@@ -235,7 +250,12 @@ $where=[];$params=[];foreach(['status'=>'a.status','date'=>'a.appointment_date',
         </section>
       </div>
       <label>Service<select name="service_id" required><option value="">Select service</option><?php foreach($services as $s):?><option value="<?=$s['id']?>" <?=((string)$s['id']===($_POST['service_id']??''))?'selected':''?>><?=e($s['name'])?> — ₱<?=number_format((float)$s['price'],2)?></option><?php endforeach?></select></label>
-      <label>Start time<input type="time" name="start_time" value="<?=e($_POST['start_time']??'')?>" required></label>
+      <label>Start time
+        <select name="start_time" required disabled data-selected="<?=e($_POST['start_time']??'')?>">
+          <option value="">Choose a dentist and service first</option>
+        </select>
+        <small id="appointment-time-status" role="status"></small>
+      </label>
       <label class="full">Notes (optional)<textarea name="notes" rows="2"><?=e($_POST['notes']??'')?></textarea></label>
       <div class="full modal-actions">
         <a class="btn secondary" href="<?=e(url('appointments.php'))?>" data-close-entry-dialog>Cancel</a>

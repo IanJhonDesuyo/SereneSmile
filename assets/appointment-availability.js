@@ -3,6 +3,8 @@
   if (!form) return;
 
   const date = form.elements.appointment_date;
+  const service = form.elements.service_id;
+  const startTime = form.elements.start_time;
   const patient = form.elements.patient_id;
   const intake = document.getElementById('patient-intake');
   const newPatient = document.getElementById('appointment-new-patient');
@@ -10,8 +12,10 @@
   const dentistsDate = document.getElementById('appointment-dentists-date');
   const dentistsMessage = document.getElementById('appointment-dentists-message');
   const dentistsList = document.getElementById('appointment-dentists-list');
+  const timeStatus = document.getElementById('appointment-time-status');
   const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
   let request;
+  let timeRequest;
   let existingPatient = '';
 
   function toggleIntake() {
@@ -34,18 +38,65 @@
   });
   toggleIntake();
 
+  function resetTimes(state, message) {
+    timeRequest?.abort();
+    startTime.replaceChildren(new Option(message, ''));
+    startTime.dataset.availability = state;
+    startTime.disabled = true;
+    submit.disabled = true;
+    timeStatus.textContent = '';
+  }
+
+  async function loadTimes(preferredTime = '') {
+    const dentist = dentistsList.querySelector('input:checked')?.value;
+    if (!dentist || !service.value) {
+      resetTimes('idle', 'Choose a dentist and service first');
+      return;
+    }
+
+    resetTimes('loading', 'Checking available times…');
+    timeRequest = new AbortController();
+    const { signal } = timeRequest;
+    const endpoint = new URL(window.location.href);
+    endpoint.search = new URLSearchParams({ available_times: date.value, dentist_id: dentist, service_id: service.value });
+    endpoint.hash = '';
+    try {
+      const response = await fetch(endpoint, { signal, headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!response.ok) throw new Error('Time availability lookup failed');
+      const times = await response.json();
+      if (signal.aborted) return;
+      if (!Array.isArray(times)) throw new Error('Unexpected time availability response');
+      if (!times.length) {
+        resetTimes('empty', 'No available times');
+        timeStatus.textContent = 'Choose another dentist, service, or date.';
+        return;
+      }
+      startTime.replaceChildren(new Option('Select an available time', ''));
+      for (const { value, label } of times) {
+        startTime.add(new Option(label, value, false, value === preferredTime));
+      }
+      startTime.dataset.availability = 'ready';
+      startTime.disabled = false;
+      submit.disabled = !startTime.value;
+    } catch {
+      if (signal.aborted) return;
+      resetTimes('error', 'Could not load available times');
+      timeStatus.textContent = 'Select the date again to retry.';
+    }
+  }
+
   function reset(state, message) {
     dentistsList.dataset.availability = state;
-    submit.disabled = true;
+    resetTimes('idle', 'Choose a dentist and service first');
     dentistsList.replaceChildren();
     dentistsMessage.textContent = message;
   }
 
-  dentistsList.addEventListener('change', () => {
-    submit.disabled = !dentistsList.querySelector('input:checked');
-  });
+  dentistsList.addEventListener('change', () => loadTimes());
+  service.addEventListener('change', () => loadTimes());
+  startTime.addEventListener('change', () => { submit.disabled = !startTime.value; });
 
-  async function loadDentists(preferredDentist = '') {
+  async function loadDentists(preferredDentist = '', preferredTime = '') {
     request?.abort();
     const hasDate = date.value && date.validity.valid;
     dentistsDate.textContent = hasDate ? dateFormat.format(new Date(date.value)) : '';
@@ -91,7 +142,7 @@
       dentistsList.replaceChildren(...choices);
       dentistsList.dataset.availability = 'ready';
       dentistsMessage.textContent = 'Select a dentist below.';
-      submit.disabled = !dentistsList.querySelector('input:checked');
+      loadTimes(preferredTime);
     } catch {
       if (signal.aborted) return;
       reset('error', 'Could not load dentists. Try selecting the date again.');
@@ -99,7 +150,7 @@
   }
 
   date.addEventListener('change', () => loadDentists());
-  loadDentists(dentistsList.dataset.selected);
+  loadDentists(dentistsList.dataset.selected, startTime.dataset.selected);
   initCalendar(date);
 
   function initCalendar(input) {
@@ -157,7 +208,7 @@
             input.value = value;
             input.dispatchEvent(new Event('change', { bubbles: true }));
           } else {
-            loadDentists(dentistsList.querySelector('input:checked')?.value);
+            loadDentists(dentistsList.querySelector('input:checked')?.value, startTime.value);
           }
         });
         dayButtons.set(value, cell);

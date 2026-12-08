@@ -91,7 +91,7 @@ async function patients(driver) {
   console.log('TC-05 Create patient through an appointment');
   const booking = await prepareAppointment(driver);
   if (!booking) {
-    console.log('SKIP TC-05 to TC-07: An available dentist and active service are required');
+    console.log('SKIP TC-05 to TC-07: An available appointment time is required');
     return;
   }
   let { form } = booking;
@@ -102,7 +102,6 @@ async function patients(driver) {
   await form.$('input[name="email"]').setValue(testData.patient.email);
   await form.$('input[name="phone"]').setValue(testData.patient.phone);
   await form.$('input[name="address"]').setValue('Appium automated test record');
-  await form.$('input[name="start_time"]').setValue('11:00');
   await submit(driver, form);
   assert((await text(driver, '.alert.success')).includes('created'), 'Patient appointment save failed');
   await open(driver, 'patients.php', 'Patient Management');
@@ -187,6 +186,7 @@ async function prepareAppointment(driver) {
   const patient = await form.$('select[name="patient_id"]');
   const dentists = await form.$('#appointment-dentists-list');
   const service = await form.$('select[name="service_id"]');
+  const time = await form.$('select[name="start_time"]');
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const date = await form.$('input[name="appointment_date"]');
   await form.$('#appointment-calendar-toggle').click();
@@ -201,9 +201,20 @@ async function prepareAppointment(driver) {
   assert((await dentists.getAttribute('data-availability')) !== 'error', 'Dentist availability could not be loaded');
   const options = await dentists.$$('label');
   if (!options.length || (await service.$$('option')).length < 2) return null;
-  await options[0].click();
   await service.selectByIndex(1);
-  return { form, patient };
+  for (const dentist of options) {
+    await dentist.click();
+    await driver.waitUntil(async () => ['ready', 'empty', 'error'].includes(await time.getAttribute('data-availability')), {
+      timeout: 15000,
+      timeoutMsg: 'Start time availability did not finish loading'
+    });
+    assert((await time.getAttribute('data-availability')) !== 'error', 'Start time availability could not be loaded');
+    const times = await time.$$('option');
+    if (times.length < 2) continue;
+    await time.selectByIndex(1);
+    return { form, patient, startTime: await times[1].getText() };
+  }
+  return null;
 }
 
 async function appointments(driver) {
@@ -211,26 +222,26 @@ async function appointments(driver) {
   const booking = await prepareAppointment(driver);
   const patientName = `${testData.patient.first} ${testData.patient.last}`;
   if (!booking || !(await booking.patient.$(`option=${patientName}`).isExisting())) {
-    console.log('SKIP TC-15 to TC-17: The test patient, an available dentist, and an active service are required');
+    console.log('SKIP TC-15 to TC-17: The test patient and an available appointment time are required');
     return;
   }
-  const { form, patient } = booking;
+  const { form, patient, startTime } = booking;
   await patient.selectByVisibleText(patientName);
-  await form.$('input[name="start_time"]').setValue('15:00');
   await form.$('textarea[name="notes"]').setValue(`Appium workflow ${runId}`);
   await submit(driver, form);
   assert((await text(driver, '.alert.success')).includes('created'), 'Appointment create failed');
   await pass('TC-15', 'Pending appointment created');
 
   console.log('TC-16 Approve appointment');
-  let record = await row(driver, patientName, 'Pending', '3:00 PM');
+  const startOfTimeRange = `${startTime}–`;
+  let record = await row(driver, patientName, 'Pending', startOfTimeRange);
   await record.$('button=Approve').click();
-  record = await row(driver, patientName, 'Approved', '3:00 PM');
+  record = await row(driver, patientName, 'Approved', startOfTimeRange);
   await pass('TC-16', 'Appointment approved');
 
   console.log('TC-17 Complete appointment');
   await record.$('button=Complete').click();
-  await row(driver, patientName, 'Completed', '3:00 PM');
+  await row(driver, patientName, 'Completed', startOfTimeRange);
   await pass('TC-17', 'Appointment completed');
 }
 

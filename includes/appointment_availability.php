@@ -25,6 +25,59 @@ function available_dentists(PDO $pdo, string $date): array
     return dentist_openings_by_date($pdo, $date, $date)[$date] ?? [];
 }
 
+function available_appointment_times(PDO $pdo, string $date, int $dentist, int $service): array
+{
+    $day = new DateTimeImmutable($date, new DateTimeZone('Asia/Manila'));
+    $query = $pdo->prepare(
+        'SELECT s.start_time, s.end_time, s.slot_minutes, service.duration_minutes
+         FROM dentist_schedules s
+         JOIN dentists d ON d.id = s.dentist_id AND d.is_active = 1
+         JOIN dental_services service ON service.id = ? AND service.is_active = 1
+         WHERE s.dentist_id = ? AND s.day_of_week = ? AND s.is_active = 1'
+    );
+    $query->execute([$service, $dentist, (int)$day->format('w')]);
+    $shifts = $query->fetchAll();
+    if (!$shifts) return [];
+
+    $query = $pdo->prepare(
+        "SELECT start_time, end_time FROM unavailable_slots
+         WHERE unavailable_date = ? AND (dentist_id = ? OR dentist_id IS NULL)
+         UNION ALL
+         SELECT start_time, end_time FROM appointments
+         WHERE appointment_date = ? AND dentist_id = ? AND status IN ('Pending','Approved')"
+    );
+    $query->execute([$date, $dentist, $date, $dentist]);
+    $busy = [];
+    foreach ($query->fetchAll() as $period) {
+        if ($period['start_time'] === null) return [];
+        if ($period['end_time'] !== null) {
+            $busy[] = [
+                $day->modify($period['start_time'])->getTimestamp(),
+                $day->modify($period['end_time'])->getTimestamp(),
+            ];
+        }
+    }
+
+    $times = [];
+    foreach ($shifts as $shift) {
+        $start = $day->modify($shift['start_time'])->getTimestamp();
+        $finish = $day->modify($shift['end_time'])->getTimestamp();
+        $start = (int)ceil($start / 60) * 60;
+        $finish = min($finish, $day->modify('+1 day')->getTimestamp() - 1);
+        $duration = max(1, (int)$shift['duration_minutes']) * 60;
+        $step = max(1, (int)$shift['slot_minutes']) * 60;
+        for (; $start + $duration <= $finish; $start += $step) {
+            foreach ($busy as [$busyStart, $busyEnd]) {
+                if ($start < $busyEnd && $start + $duration > $busyStart) continue 2;
+            }
+            $time = $day->setTimestamp($start);
+            $times[$time->format('H:i')] = ['value' => $time->format('H:i'), 'label' => $time->format('g:i A')];
+        }
+    }
+    ksort($times);
+    return array_values($times);
+}
+
 function dentist_openings_by_date(PDO $pdo, string $firstDate, string $lastDate): array
 {
     $timezone = new DateTimeZone('Asia/Manila');
